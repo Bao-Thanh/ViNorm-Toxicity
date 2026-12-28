@@ -1,4 +1,9 @@
 """Evaluate saved Phase 1 checkpoints offline, with a local browser report."""
+
+if __name__ == "__main__":
+    from vinorm_runtime import use_project_python
+    use_project_python()
+
 import argparse
 import json
 import sys

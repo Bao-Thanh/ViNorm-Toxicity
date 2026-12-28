@@ -1,4 +1,9 @@
 """Try an individual comment without loading the ViHOS splits."""
+
+if __name__ == "__main__":
+    from normalize import use_project_python
+    use_project_python()
+
 from compare import compare
 from detector import parser
 

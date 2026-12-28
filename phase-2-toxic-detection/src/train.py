@@ -1,4 +1,9 @@
 """Fine-tune one binary PhoBERT classifier using original train and dev only."""
+
+if __name__ == "__main__":
+    from normalize import use_project_python
+    use_project_python()
+
 import random
 import torch
 from transformers import AutoModelForSequenceClassification, PhobertTokenizer, set_seed

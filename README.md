@@ -14,6 +14,10 @@ Khi người dùng viết “nv tư vấn nguuu quá”, việc đổi “nv” 
 | [02 · Phát hiện nội dung độc hại](phase-2-toxic-detection/) | Tinh chỉnh PhoBERT và so sánh bốn cách xử lý đầu vào | [ViHOS](https://github.com/phusroyal/ViHOS/tree/master/data) | [EACL 2023](https://aclanthology.org/2023.eacl-main.47.pdf) |
 | [03 · Ứng dụng demo](phase-3-demo/) | So sánh dự đoán trên cùng một bình luận | Dùng kết quả hai phase trước | Chưa triển khai |
 
+## Chạy bằng nút Run trong VS Code
+
+Khi có môi trường `phase-1-normalization/.venv`, các tệp train.py, test.py của cả hai phase và predict.py, normalize.py của Phase 2 tự chạy bằng Python trong môi trường này. Nếu Code Runner chọn Python khác, dòng `ViNorm: using phase-1-normalization/.venv` xuất hiện một lần. Không cần kích hoạt thủ công. Nếu chưa tạo môi trường, chương trình dùng Python hiện tại. Cài các thư viện vào đúng môi trường theo hướng dẫn của từng phase.
+
 ## Chạy trên máy cá nhân
 
 Dùng Python 3.10 trở lên. Hai chương trình chuẩn bị dữ liệu chỉ dùng thư viện chuẩn. Mở README từng phase để tải đúng ba CSV vào thư mục `data/raw/` tương ứng. Từ thư mục gốc của repo, chạy các lệnh sau khi đã có dữ liệu.

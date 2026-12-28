@@ -1,4 +1,9 @@
 """Train on train only, select on dev, reload the saved artifact for evaluation."""
+
+if __name__ == "__main__":
+    from vinorm_runtime import use_project_python
+    use_project_python()
+
 import argparse
 import hashlib
 import sys

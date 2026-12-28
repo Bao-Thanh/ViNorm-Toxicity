@@ -6,6 +6,11 @@ import sys
 
 PHASE = Path(__file__).resolve().parents[1]
 sys.path.append(str(PHASE.parent / "phase-1-normalization" / "src"))
+from vinorm_runtime import use_project_python
+
+if __name__ == "__main__":
+    use_project_python()
+
 from vinorm import Normalizer, CHECKPOINTS
 
 

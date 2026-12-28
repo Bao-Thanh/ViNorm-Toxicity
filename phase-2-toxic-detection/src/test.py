@@ -1,4 +1,9 @@
 """Evaluate paired ViHOS inputs and export a local, interactive report."""
+
+if __name__ == "__main__":
+    from normalize import use_project_python
+    use_project_python()
+
 import json
 from datetime import datetime
 

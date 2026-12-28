@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import venv
 from unittest.mock import patch
 import train
 from pathlib import Path
@@ -135,12 +136,21 @@ class TestNormalization(unittest.TestCase):
             lines = [json.dumps(dict(row, id=f"{split}-{i}")) for i, row in enumerate(self.data)]
             (data / f"{split}.jsonl").write_text("\n".join(lines), encoding="utf8")
 
+        # Start Code Runner without site packages. Only the project venv sees
+        # the installed dependencies via this local test-only .pth file.
+        env = phase / ".venv"
+        venv.EnvBuilder(with_pip=False).create(env)
+        site = next(env.rglob("site-packages"))
+        paths = [str(Path(p).absolute()) for p in sys.path if p]
+        (site / "fixture.pth").write_text("import sys; sys.path.extend(" + ascii(paths) + ")\n", encoding="ascii")
+
         def run_script(script, expected=0):
-            proc = subprocess.run([sys.executable, str(src / script)], cwd=self.root,
+            proc = subprocess.run([sys.executable, "-S", "-u", str(src / script)], cwd=self.root,
                                   env=dict(os.environ, HF_HUB_OFFLINE="1", OMP_NUM_THREADS="1",
                                            CUDA_VISIBLE_DEVICES=""),
                                   capture_output=True, encoding="utf8", errors="replace")
             self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+            self.assertEqual(proc.stdout.count("ViNorm: using"), 1)
 
         run_script("train.py")
         run_script("test.py")
