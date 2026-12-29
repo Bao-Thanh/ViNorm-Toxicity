@@ -43,7 +43,7 @@ Chỉ thực hiện với trọng số PhoBERT chính thức của VinAI đã t�
 py -3.12 src\convert_phobert.py
 ```
 
-Công cụ dùng pip tải PyTorch 2.7.1, NumPy và safetensors vào môi trường riêng .phobert-converter. Cần Internet để cài lần đầu và đủ chỗ trống cho môi trường cùng một bản trọng số mới. Tệp mô hình được xử lý cục bộ trên CPU với weights_only=True. Công cụ kiểm tra các tensor trước khi lưu model.safetensors cạnh pytorch_model.bin. Tệp gốc và môi trường Phase 1 được giữ nguyên. Chạy lại src/train.py và kiểm tra dòng “Weights: model.safetensors”. Nếu đổi bộ pretrained sau này, hãy di chuyển cả bản safetensors cũ ra ngoài vì chương trình ưu tiên nó.
+Công cụ dùng pip tải PyTorch 2.7.1, NumPy và safetensors vào môi trường riêng .phobert-converter. Cần Internet để cài lần đầu và đủ chỗ trống cho môi trường cùng một bản trọng số mới. Tệp mô hình được xử lý cục bộ trên CPU với weights_only=True. Công cụ tự nhận diện tiền tố tên trọng số và các cấu trúc lồng như state_dict. Nó chỉ xuất bộ mã hóa RoBERTa dùng cho Phase 2, bỏ qua thông tin phụ và đầu dự đoán từ của mô hình gốc. Bộ phân loại hai lớp sẽ được khởi tạo khi chạy train.py. Nếu thiếu trọng số hoặc sai kích thước, chương trình dừng và in chi tiết. Công cụ kiểm tra từng tensor của bộ mã hóa trước khi lưu model.safetensors cạnh pytorch_model.bin. Tệp gốc và môi trường Phase 1 được giữ nguyên. Chạy lại src/train.py và kiểm tra dòng “Weights: model.safetensors”. Nếu đổi bộ pretrained sau này, hãy di chuyển cả bản safetensors cũ ra ngoài vì chương trình ưu tiên nó.
 
 ### Train, kiểm tra và nhập thử
 
