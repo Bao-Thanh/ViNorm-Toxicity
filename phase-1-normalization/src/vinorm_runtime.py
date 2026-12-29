@@ -6,6 +6,12 @@ import sys
 
 
 def use_project_python():
+    # Configure both the direct interpreter and any relaunched child before
+    # NumPy/SciPy can initialize their native worker pools.
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_DEFAULT_NUM_THREADS"] = "1"
+    if os.name == "nt":
+        os.environ.setdefault("OMP_NUM_THREADS", "1")
     phase = Path(__file__).resolve().parents[1]
     env = phase / ".venv"
     executable = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

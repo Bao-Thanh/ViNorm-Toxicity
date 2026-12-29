@@ -3,9 +3,13 @@
 if __name__ == "__main__":
     from normalize import use_project_python
     use_project_python()
+    print("ViNorm: OpenBLAS threads=1 | loading PyTorch...", flush=True)
 
 import random
 import torch
+
+if __name__ == "__main__":
+    print("ViNorm: loading Transformers and preprocessing libraries...", flush=True)
 from transformers import AutoModelForSequenceClassification, PhobertTokenizer, set_seed
 
 from detector import (ROOT, MODEL, MARKER, encode, keys, metrics, parser, positive,

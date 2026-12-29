@@ -78,7 +78,8 @@ class Tests(unittest.TestCase):
             run("data/process/generate.py")
             test = phase / "data/experiment/test.jsonl"
             test.rename(test.with_suffix(".hidden"))
-            run("src/train.py")
+            log = run("src/train.py")
+            self.assertIn("OpenBLAS threads=1", log)
             test.with_suffix(".hidden").rename(test)
             ck = first / "checkpoints"
             (ck / "E1").mkdir(parents=True)
