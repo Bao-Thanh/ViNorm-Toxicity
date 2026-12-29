@@ -3,6 +3,14 @@
 if __name__ == "__main__":
     from normalize import use_project_python
     use_project_python()
+    import sys
+    if sys.platform == "win32":
+        try:
+            import truststore
+        except ImportError:
+            print("For Windows certificate support, install Phase 2 requirements.txt")
+        else:
+            truststore.inject_into_ssl()
     print("ViNorm: OpenBLAS threads=1 | loading PyTorch...", flush=True)
 
 import random
@@ -12,23 +20,11 @@ if __name__ == "__main__":
     print("ViNorm: loading Transformers and preprocessing libraries...", flush=True)
 from transformers import AutoModelForSequenceClassification, PhobertTokenizer, set_seed
 
-from detector import (ROOT, MODEL, MARKER, encode, keys, metrics, parser, positive,
+from phobert_source import source
+from detector import (MODEL, MARKER, encode, keys, metrics, parser, positive,
                       probabilities, read_rows, write_json)
 
 EPOCHS = 3
-HUB = "vinai/phobert-base"
-LOCAL = ROOT / "pretrained" / "phobert-base"
-
-
-def source():
-    if not LOCAL.exists() or not any(p.name != ".gitkeep" for p in LOCAL.iterdir()):
-        return HUB
-    missing = [f for f in ("config.json", "vocab.txt", "bpe.codes") if not (LOCAL/f).is_file()]
-    if not any((LOCAL/f).is_file() for f in ("model.safetensors", "pytorch_model.bin")):
-        missing.append("model.safetensors or pytorch_model.bin")
-    if missing:
-        raise FileNotFoundError(f"{LOCAL}: missing {', '.join(missing)}")
-    return str(LOCAL)
 
 
 def select(labels, scores):
@@ -59,9 +55,9 @@ def main():
         raise ValueError("Both classes are required in train and dev")
     path = source()
     print("PhoBERT:", path, flush=True)
-    tokenizer = PhobertTokenizer.from_pretrained(path)
+    tokenizer = PhobertTokenizer.from_pretrained(path, local_files_only=True)
     model = AutoModelForSequenceClassification.from_pretrained(
-        path, num_labels=2, id2label={0: "clean", 1: "toxic"},
+        path, local_files_only=True, num_labels=2, id2label={0: "clean", 1: "toxic"},
         label2id={"clean": 0, "toxic": 1}).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     print("Segmenting train and dev...", flush=True)

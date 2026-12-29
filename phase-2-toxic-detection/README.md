@@ -31,6 +31,10 @@ Có thể giữ nguyên cây thư mục tải về ở `data/raw/ViHOS/`. Mỗi 
 - **Tải thủ công** từ [Files and versions](https://huggingface.co/vinai/phobert-base/tree/main). Đặt trực tiếp config.json, vocab.txt, bpe.codes và pytorch_model.bin vào `pretrained/phobert-base/`. Nếu dùng bản model.safetensors tương ứng thì chỉ cần một tệp trọng số. Mã ưu tiên thư mục cục bộ và báo thiếu tệp nếu chưa đủ.
 - **Tự tải** bằng cách để trống thư mục trên, giữ .gitkeep và chạy `& $py -c "from huggingface_hub import login; login()"` với token đọc của tài khoản đã được cấp quyền. Không đưa token vào repo.
 
+Nếu gặp `CERTIFICATE_VERIFY_FAILED`, ưu tiên cách tải thủ công bằng trình duyệt có kết nối HTTPS hợp lệ. Không bỏ qua cảnh báo chứng chỉ. Mã kiểm tra thư mục trên, sau đó tìm bản đầy đủ trong cache Hugging Face trước khi tải. Khi đủ bốn tệp, cả tokenizer và model đều nạp ngoại tuyến. Không cần tokenizer_config.json.
+
+Để tải tự động trên Windows, cập nhật requirements.txt theo lệnh cài đặt ở trên. Khi có truststore, train.py dùng kho chứng chỉ Windows. Nếu mạng cơ quan yêu cầu chứng chỉ riêng, hãy liên hệ quản trị viên mạng. Đăng nhập Hugging Face bằng tài khoản đã chấp nhận điều kiện của model.
+
 ### Train, kiểm tra và nhập thử
 
 ```powershell
