@@ -33,3 +33,5 @@ uploads/
 
 /pretrained/phobert-base/*
 !/pretrained/phobert-base/.gitkeep
+
+/.phobert-converter/

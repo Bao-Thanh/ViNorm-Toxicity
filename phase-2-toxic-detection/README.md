@@ -35,6 +35,16 @@ Nếu gặp `CERTIFICATE_VERIFY_FAILED`, ưu tiên cách tải thủ công bằn
 
 Để tải tự động trên Windows, cập nhật requirements.txt theo lệnh cài đặt ở trên. Khi có truststore, train.py dùng kho chứng chỉ Windows. Nếu mạng cơ quan yêu cầu chứng chỉ riêng, hãy liên hệ quản trị viên mạng. Đăng nhập Hugging Face bằng tài khoản đã chấp nhận điều kiện của model.
 
+### Khi PyTorch báo lỗi weights_only=True với tệp .bin cũ
+
+Chỉ thực hiện với trọng số PhoBERT chính thức của VinAI đã tải về thư mục pretrained/phobert-base. Mở src/convert_phobert.py và bấm Run Code một lần với Python 3.12. Hoặc chạy từ thư mục Phase 2.
+
+```powershell
+py -3.12 src\convert_phobert.py
+```
+
+Công cụ dùng pip tải PyTorch 2.7.1, NumPy và safetensors vào môi trường riêng .phobert-converter. Cần Internet để cài lần đầu và đủ chỗ trống cho môi trường cùng một bản trọng số mới. Tệp mô hình được xử lý cục bộ trên CPU với weights_only=True. Công cụ kiểm tra các tensor trước khi lưu model.safetensors cạnh pytorch_model.bin. Tệp gốc và môi trường Phase 1 được giữ nguyên. Chạy lại src/train.py và kiểm tra dòng “Weights: model.safetensors”. Nếu đổi bộ pretrained sau này, hãy di chuyển cả bản safetensors cũ ra ngoài vì chương trình ưu tiên nó.
+
 ### Train, kiểm tra và nhập thử
 
 ```powershell

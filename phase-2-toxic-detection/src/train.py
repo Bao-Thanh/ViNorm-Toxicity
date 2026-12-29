@@ -14,6 +14,7 @@ if __name__ == "__main__":
     print("ViNorm: OpenBLAS threads=1 | loading PyTorch...", flush=True)
 
 import random
+from pathlib import Path
 import torch
 
 if __name__ == "__main__":
@@ -56,9 +57,22 @@ def main():
     path = source()
     print("PhoBERT:", path, flush=True)
     tokenizer = PhobertTokenizer.from_pretrained(path, local_files_only=True)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        path, local_files_only=True, num_labels=2, id2label={0: "clean", 1: "toxic"},
-        label2id={"clean": 0, "toxic": 1}).to(args.device)
+    safe = (Path(path) / "model.safetensors").is_file()
+    print("Weights:", "model.safetensors" if safe else "pytorch_model.bin", flush=True)
+    try:
+        model = AutoModelForSequenceClassification.from_pretrained(
+            path, local_files_only=True, use_safetensors=safe, weights_only=True,
+            num_labels=2, id2label={0: "clean", 1: "toxic"},
+            label2id={"clean": 0, "toxic": 1}).to(args.device)
+    except OSError:
+        if safe:
+            raise
+        with (Path(path) / "pytorch_model.bin").open("rb") as stream:
+            header = stream.read(4)
+        if header.startswith(bytes([0x80, 0x02])):
+            raise SystemExit(f"Legacy checkpoint could not be read by torch {torch.__version__}. "
+                             "Run Phase 2 src/convert_phobert.py once, then retry train.py.") from None
+        raise
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     print("Segmenting train and dev...", flush=True)
     x, dx = [encode(tokenizer, [r["content"] for r in rows], args.max_length)
