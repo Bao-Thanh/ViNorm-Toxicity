@@ -1,4 +1,6 @@
 import io
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 from queue import Queue
 import sys
@@ -8,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from share import share_server, watch
+from share import share_server, watch, portable, find_cloudflared
 
 
 class Fake:
@@ -20,6 +22,27 @@ class Fake:
 
 
 class TestShare(unittest.TestCase):
+    def test_portable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            folder = base / "cloudflared"
+            folder.mkdir()
+            downloads = base / "Downloads"
+            downloads.mkdir()
+            with self.assertRaisesRegex(SystemExit, "https://developers.cloudflare.com"):
+                portable(folder, downloads)
+            name = "cloudflared-windows-amd64.exe"
+            (downloads / name).touch()
+            with self.assertRaisesRegex(SystemExit, "Downloads"):
+                portable(folder, downloads)
+            for filename in (name, "cloudflared.exe", "cloudflared.exe.exe"):
+                path = folder / filename
+                path.touch()
+                self.assertEqual(portable(folder, downloads), str(path))
+                with patch.dict("os.environ", {"CLOUDFLARED_EXE": str(path)}):
+                    self.assertEqual(find_cloudflared(), str(path))
+                path.unlink()
+
     def test_tunnel_output(self):
         events = Queue()
         watch(io.StringIO("INFO | https://test-link.trycloudflare.com   | \n"), events)

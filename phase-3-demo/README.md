@@ -50,7 +50,7 @@ Kiểm thử sử dụng checkpoint nhỏ trong thư mục tạm. Các số li�
 
 Chạy trên máy đã train xong Phase 2. Dùng [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) cho buổi thử nghiệm. URL tạm thời và chỉ hoạt động khi máy chủ cùng đường hầm đang chạy. Không dùng URL này làm địa chỉ nộp bài cố định.
 
-1. Cài cloudflared từ [trang chính thức](https://developers.cloudflare.com/tunnel/downloads/) hoặc PowerShell với `winget install --id Cloudflare.cloudflared -e`. Mở lại terminal và kiểm tra `cloudflared --version`.
+1. Trên Windows, tải [cloudflared bản Executable 64-bit](https://developers.cloudflare.com/tunnel/downloads/) rồi đặt trong C:\cloudflared. Giữ tên cloudflared-windows-amd64.exe hoặc đổi thành cloudflared.exe. Có thể bấm Run Code cho share.py mà không cần MSI hay sửa PATH. Chương trình ưu tiên biến CLOUDFLARED_EXE nếu đã đặt đường dẫn tuyệt đối, tiếp theo là PATH và cuối cùng là thư mục trên. Tệp trong Downloads chỉ được phát hiện để hướng dẫn di chuyển.
 2. Tại thư mục gốc repo, chạy `.\phase-1-normalization\.venv\Scripts\python.exe .\phase-3-demo\src\share.py`. Không cần mở app.py trước. Chương trình nạp thử mô hình, mở cổng loopback riêng và khởi chạy cloudflared.
 3. Khi thấy Link, User, Password, thử mở URL HTTPS bằng điện thoại dùng mạng di động. Gửi riêng link và thông tin đăng nhập cho người xem. Tất cả người có thông tin đăng nhập đều có thể gửi nội dung. Không đăng mật khẩu lên GitHub hoặc đưa vào ảnh chụp báo cáo.
 4. Giữ máy kết nối Internet, không để máy ngủ. Thử từng câu trước vì lô CSV lớn hoặc mô hình chạy CPU có thể vượt thời gian chờ. Chỉ dùng dữ liệu được phép chia sẻ vì bình luận đi qua Cloudflare tới máy của bạn. Trọng số không được cung cấp qua API.

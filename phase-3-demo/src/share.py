@@ -3,6 +3,8 @@ import base64
 from contextlib import contextmanager
 import hmac
 from http.server import ThreadingHTTPServer
+import os
+from pathlib import Path
 import queue
 import re
 import secrets
@@ -104,16 +106,48 @@ def tunnel(binary, port):
         proc.stdout.close()
 
 
+NAMES = ("cloudflared.exe", "cloudflared-windows-amd64.exe", "cloudflared.exe.exe")
+
+
+def find_cloudflared():
+    """Use PATH or a dedicated portable directory, never auto-run downloads."""
+    configured = os.environ.get("CLOUDFLARED_EXE", "").strip().strip('"')
+    if configured:
+        path = Path(configured)
+        if path.is_absolute() and path.is_file():
+            return str(path)
+        raise SystemExit(f"CLOUDFLARED_EXE không hợp lệ: {path}")
+    found = shutil.which("cloudflared")
+    if found:
+        return found
+    if sys.platform != "win32":
+        raise SystemExit("Install cloudflared or set CLOUDFLARED_EXE to its absolute path.")
+    return portable(Path(r"C:\cloudflared"), Path.home() / "Downloads")
+
+
+def portable(directory, downloads):
+    for name in NAMES:
+        path = directory / name
+        if path.is_file():
+            return str(path)
+    for name in NAMES:
+        path = downloads / name
+        if path.is_file():
+            raise SystemExit(f"Tìm thấy {path}\nNếu đã tải từ Cloudflare, chuyển tệp vào "
+                             f"{directory} rồi chạy lại share.py.")
+    raise SystemExit(f"Không tìm thấy cloudflared. Tải bản Windows 64-bit Executable tại "
+                     f"https://developers.cloudflare.com/tunnel/downloads/ và lưu vào "
+                     f"{directory} rồi chạy lại share.py. Không cần cài MSI.")
+
+
 def main():
     from vinorm_runtime import use_project_python
     use_project_python()
     from backend.engine import Engine
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    binary = shutil.which("cloudflared")
-    if not binary:
-        raise SystemExit("Install cloudflared first: winget install --id Cloudflare.cloudflared -e\n"
-                         "Then restart VS Code and run share.py.")
+    binary = find_cloudflared()
+    print(f"Cloudflared: {binary}", flush=True)
     engine = Engine()
     issues = engine.status()["issues"]
     if issues["PhoBERT"]:
