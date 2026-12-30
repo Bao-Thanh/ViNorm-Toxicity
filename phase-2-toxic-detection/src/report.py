@@ -27,8 +27,12 @@ Thời gian gồm nạp bộ chuẩn hóa, chuẩn hóa, tách từ và dự đo
 <h2>Đối chiếu từng bình luận</h2>
 <input id="q" placeholder="Tìm văn bản hoặc ID" aria-label="Tìm kiếm">
 <select id="method" aria-label="Phương pháp"></select><select id="mode" aria-label="Lọc">
-<option>Tất cả</option><option>Sai → Đúng</option><option>Đúng → Sai</option><option>Cảnh báo nhầm</option>
-<option>Bỏ sót</option><option>Văn bản thay đổi</option></select>
+<option value="all">Tất cả</option>
+<option value="correct">Dự đoán đúng</option><option value="wrong">Dự đoán sai</option>
+<option value="tn">Đúng · Sạch</option><option value="tp">Đúng · Độc hại</option>
+<option value="fixed">Sai → Đúng</option><option value="broken">Đúng → Sai</option>
+<option value="fp">Cảnh báo nhầm</option><option value="fn">Bỏ sót</option>
+<option value="changed">Văn bản thay đổi</option></select>
 <div id="items"></div><button id="prev">← Trước</button><span id="count"></span><button id="next">Sau →</button>
 <script>
 const [info,rows]=__PAYLOAD__, el=id=>document.getElementById(id),
@@ -54,10 +58,12 @@ for(const [m,s] of Object.entries(info.scores)){
 }
 let page=0;
 function show(){
- const m=el('method').value, q=el('q').value.toLowerCase(),f=el('mode').selectedIndex;
+ const m=el('method').value, q=el('q').value.toLowerCase(),f=el('mode').value;
  const hits=rows.filter(({id,label:y,outputs:o})=>{
  const a=o.E0.prediction,b=o[m].prediction;
- return [true,a!==y&&b===y,a===y&&b!==y,b===1&&!y,b===0&&y,o.E0.text!==o[m].text][f]
+ return {all:true,correct:b===y,wrong:b!==y,tn:b===0&&y===0,tp:b===1&&y===1,
+ fixed:a!==y&&b===y,broken:a===y&&b!==y,fp:b===1&&y===0,fn:b===0&&y===1,
+ changed:o.E0.text!==o[m].text}[f]
  && [id,o.E0.text,o[m].text].some(t=>t.toLowerCase().includes(q))});
  el('items').replaceChildren();
  for(const r of hits.slice(page*15,page*15+15)){

@@ -71,6 +71,31 @@ def run(rows, methods, root, device):
     return scores, predictions, errors
 
 
+FILTER_SCRIPT = """const q=document.getElementById("query"), f=document.getElementById("filter");
+const cases=Array.from(document.getElementById("cases").rows);
+function update(){
+ let shown=0, term=q.value.toLowerCase().trim();
+ const [method,status]=f.value.split(":");
+ for(const row of cases){
+   const wrong=row.dataset.errors.split(" ").includes(method);
+   row.hidden=(method!=="" && wrong!==(status==="wrong"))
+       || !row.textContent.toLowerCase().includes(term);
+   if(!row.hidden) shown++;
+ }
+ document.getElementById("count").textContent=shown+" / "+cases.length+" câu";
+}
+q.oninput=f.onchange=update; update();
+"""
+
+
+def filter_options(methods):
+    options = ['<option value="">Tất cả</option>']
+    for method in methods:
+        options.append(f'<option value="{method}:correct">{method} khớp đúng</option>')
+        options.append(f'<option value="{method}:wrong">{method} chưa khớp</option>')
+    return "".join(options)
+
+
 def report(rows, scores, predictions, errors):
     parts = ['''<!doctype html><html lang="vi"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,9 +127,8 @@ small{color:#36558d;font-weight:700}label{display:inline-block;margin:5px}
     parts.append('''</table></div><p>So sánh với câu chuẩn sau khi tách theo khoảng trắng.
 Mức giảm dựa trên tổng khoảng cách Levenshtein theo token. Bảng trên tính cho toàn bộ lần chạy.</p>
 <label>Tìm <input id="query" placeholder="ID hoặc từ khóa"></label>
-<label>Hiển thị <select id="filter"><option value="">Tất cả</option>''')
-    for m in scores:
-        parts.append(f'<option value="{m}">{m} chưa khớp</option>')
+<label>Hiển thị <select id="filter">''')
+    parts.append(filter_options(scores))
     parts.append('</select></label> <span id="count"></span><div class="scroll"><table><thead>'
                  '<tr><th>ID</th><th>Câu gốc</th><th>Câu chuẩn</th>')
     for m in scores:
@@ -121,19 +145,7 @@ Mức giảm dựa trên tổng khoảng cách Levenshtein theo token. Bảng tr
             parts.append(f'<td class="{color}">{label} {escape(predictions[m][i])}</td>')
         parts.append("</tr>")
     parts.append('''</tbody></table></div><script>
-const q=document.getElementById("query"), f=document.getElementById("filter");
-const cases=Array.from(document.getElementById("cases").rows);
-function update(){
- let shown=0, term=q.value.toLowerCase().trim();
- for(const row of cases){
-   row.hidden=(f.value!=="" && !row.dataset.errors.split(" ").includes(f.value))
-       || !row.textContent.toLowerCase().includes(term);
-   if(!row.hidden) shown++;
- }
- document.getElementById("count").textContent=shown+" / "+cases.length+" câu";
-}
-q.oninput=f.onchange=update; update();
-</script></html>''')
+''' + FILTER_SCRIPT + '''</script></html>''')
     return "".join(parts)
 
 
