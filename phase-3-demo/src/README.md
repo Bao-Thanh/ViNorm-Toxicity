@@ -1,1 +1,3 @@
-Xây dựng ứng dụng hỗ trợ kiểm duyệt. Hiển thị câu gốc, bản chuẩn hóa bằng từ điển và BARTpho, nhãn dự đoán cùng thời gian xử lý. Người kiểm duyệt quyết định cách xử lý.
+# Mã nguồn Phase 3
+
+Chạy app.py để chọn môi trường, mở máy chủ và trình duyệt. [Backend](backend/) dùng hai phase trước. [Frontend](frontend/) dùng HTML, CSS và JavaScript thuần. [Kiểm thử](tests/) tạo checkpoint tạm, không cần dữ liệu gốc.

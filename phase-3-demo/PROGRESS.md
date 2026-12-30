@@ -1,5 +1,6 @@
 # Tiến độ Phase 3
 
-- [x] Khởi tạo cấu trúc.
-- [ ] Xây dựng ứng dụng hỗ trợ kiểm duyệt. Hiển thị câu gốc, bản chuẩn hóa bằng từ điển và BARTpho, nhãn dự đoán cùng thời gian xử lý. Người kiểm duyệt quyết định cách xử lý.
-- [ ] Hoàn thiện tài liệu.
+- [x] Tích hợp E0–E3 và PhoBERT qua API cục bộ.
+- [x] Nhập câu, đọc CSV, đối chiếu nhãn, ghi quyết định và xuất kết quả.
+- [x] Kiểm thử API với mô hình nhỏ và thao tác bằng trình duyệt.
+- [ ] Đánh giá với checkpoint của học viên và chọn ví dụ minh họa cho video.

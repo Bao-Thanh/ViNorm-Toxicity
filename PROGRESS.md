@@ -7,6 +7,7 @@
 - [x] Viết mã train, đánh giá và dự đoán PhoBERT trong Phase 2.
 - [ ] Tinh chỉnh BARTpho và PhoBERT.
 - [ ] Đánh giá E0, E1, E2, E3 và phân tích lỗi.
-- [ ] Tích hợp demo.
+- [x] Tích hợp demo ViNorm cho bình luận và CSV, có kiểm thử bằng checkpoint nhỏ.
+- [ ] Đối chiếu ứng dụng với checkpoint đã train trên dữ liệu thật.
 - [ ] Hoàn thiện đề cương tối đa 5 trang, slide tối đa 10 trang, poster và video tối đa 5 phút.
 - [ ] Lưu PDF trên GitHub, nối bài vào các tệp AIO, điền Private Comment và Turn in.

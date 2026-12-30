@@ -1,13 +1,47 @@
-# Phase 3 · Ứng dụng demo
+# ViNorm · Kiểm duyệt bình luận tiếng Việt
 
-Xây dựng ứng dụng hỗ trợ kiểm duyệt. Hiển thị câu gốc, bản chuẩn hóa bằng từ điển và BARTpho, nhãn dự đoán cùng thời gian xử lý. Người kiểm duyệt quyết định cách xử lý.
+Ứng dụng chạy trên máy cá nhân. Mỗi bình luận đi qua E0 (giữ nguyên), E1 (từ điển), E2 (BARTpho) và E3 (Transformer chọn cách sửa). PhoBERT dùng chung trọng số và ngưỡng đã chọn trên dev để dự đoán từng phiên bản. Người dùng có thể tắt E1–E3 và tự quyết định giữ, xem lại hoặc ẩn.
 
-## Phạm vi dự kiến
+## Mở ứng dụng
 
-- [Backend](src/backend/) gọi bộ chuẩn hóa Phase 1 và bộ phân loại Phase 2.
-- [Frontend](src/frontend/) nhập bình luận và so sánh E0, E1, E2.
-- [Kiểm thử](src/tests/) đối chiếu kết quả API với mô hình.
+Sau khi cập nhật repo, mở **phase-3-demo/src/app.py** và bấm **Run Code**. Chương trình tự tìm môi trường phase-1-normalization/.venv và mở trình duyệt tại [127.0.0.1:8765](http://127.0.0.1:8765/). Nếu cổng bận, xem URL trong terminal. Giữ tiến trình chạy khi dùng ứng dụng. Dừng bằng Ctrl+C trong terminal hoặc Stop Code Run.
 
-Hiện chỉ có cấu trúc thư mục. Không cần tải thêm dataset hay sao chép trọng số vào repo.
+Nếu hai phase trước đã chạy được, bạn có thể dùng lại môi trường đó. Khi cần cài thư viện, chạy từ thư mục gốc repo bằng PowerShell với Python 3.12.
 
-[Thiết kế chung](../RESEARCH_DESIGN.md) · [Tiến độ phase](PROGRESS.md)
+```powershell
+$py = ".\phase-1-normalization\.venv\Scripts\python.exe"
+& $py -m pip install -r .\phase-3-demo\requirements.txt
+& $py .\phase-3-demo\src\app.py
+```
+
+Có thể thêm `--device cpu`, `--device cuda`, `--no-browser` hoặc `--port 9000`. Ứng dụng chỉ lắng nghe trên 127.0.0.1.
+
+## Chuẩn bị checkpoint
+
+| Nhánh | Nguồn |
+|---|---|
+| E0 | Văn bản nhập ban đầu |
+| E1, E2, E3 | Các thư mục cùng tên trong phase-1-normalization/checkpoints/ |
+| PhoBERT | phase-2-toxic-detection/checkpoints/phobert/ gồm model, tokenizer và selection.json |
+
+Bấm trạng thái mô hình trên thanh đầu trang để kiểm tra tệp. Trạng thái đủ tệp chưa đảm bảo trọng số hợp lệ. Ứng dụng nạp mô hình khi sử dụng lần đầu và giữ trong RAM. Khởi động lại sau khi đổi checkpoint. Nếu thiếu PhoBERT, bạn chỉ xem được văn bản. Tệp pretrained chưa fine-tune không đủ để phân loại. Xem [Phase 1](../phase-1-normalization/) và [Phase 2](../phase-2-toxic-detection/) để huấn luyện. Không cần chép model hay dataset sang Phase 3.
+
+## Kịch bản demo
+
+1. Chọn ví dụ **Viết tắt**, quan sát chữ “ko” sau mỗi phương pháp. Bấm **Phân tích** hoặc Ctrl + Enter. Lần đầu có thể mất thời gian nạp model.
+2. So sánh nhãn, xác suất lớp độc hại và mức tăng giảm theo điểm phần trăm so với E0. Vạch đứng là ngưỡng phân loại. Xác suất bằng hoặc vượt ngưỡng cho nhãn độc hại. Các giá trị hiển thị có làm tròn. Xác suất chưa được hiệu chỉnh.
+3. Chuyển sang **Tệp CSV**, bấm **Tải mẫu**, rồi chọn CSV UTF-8 có cột content, text hoặc comment. Hỗ trợ dấu phẩy, chấm phẩy hoặc tab. Tối đa 100 câu, mỗi câu 1.000 ký tự, tổng yêu cầu JSON tối đa 1 MiB. ID là số thứ tự bình luận trong lô. PhoBERT có thể cắt câu dài theo max_length trong selection.json. Nếu vượt ngữ cảnh BARTpho, tách câu dài rồi thử lại.
+4. Lọc các câu khác nhãn E0 để kiểm tra thay đổi. Quyết định **Giữ**, **Xem lại** hoặc **Ẩn** chỉ ghi vào phiên làm việc. Bấm lại để bỏ chọn. Ứng dụng không thay đổi nội dung trên nền tảng khác.
+5. **Xuất CSV** tải toàn bộ lần phân tích đang xem, mỗi dòng ứng với một cặp bình luận và phương pháp. Cột method_batch_ms đo cả lô cho một phương pháp. Cột total_ms đo cả lần chạy, có thể gồm thời gian nạp mô hình. Giá trị lặp lại trên các dòng của cùng lô nên không cộng dồn. Trường văn bản có nguy cơ được bảng tính hiểu thành công thức được thêm dấu nháy đơn ở đầu.
+
+Lịch sử giữ tối đa 10 lượt trong bộ nhớ trang. Tải lại trang sẽ mất lịch sử và quyết định chưa xuất. Ứng dụng không lưu bình luận vào nhật ký hay gửi tới dịch vụ AI bên ngoài. CSV tải về có nội dung bình luận, cần giữ riêng tư.
+
+Đổi nhãn chỉ là sự khác biệt giữa dự đoán. Để xác định đúng sai, dùng dữ liệu có nhãn và báo cáo của Phase 2.
+
+## Kiểm thử
+
+```powershell
+& $py -m unittest discover -s .\phase-3-demo\src\tests -v
+```
+
+Kiểm thử sử dụng checkpoint nhỏ trong thư mục tạm. Các số liệu từ checkpoint thử không có giá trị đánh giá chất lượng mô hình thật.

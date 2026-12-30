@@ -1,1 +1,3 @@
-Nội dung trực quan hóa dự kiến gồm so sánh ba dự đoán cho từng bình luận.
+# Giao diện so sánh
+
+Bảng kết quả nằm trong [ứng dụng](../src/frontend/) và hiển thị bốn phương pháp trên cùng bình luận.
