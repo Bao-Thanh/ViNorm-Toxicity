@@ -1,0 +1,53 @@
+import io
+from pathlib import Path
+from queue import Queue
+import sys
+from threading import Thread
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from share import share_server, watch
+
+
+class Fake:
+    def analyze(self, texts, methods):
+        return {"items": texts, "errors": {"E2": "/private/path"}}
+
+    def status(self):
+        return {"device": "cpu"}
+
+
+class TestShare(unittest.TestCase):
+    def test_tunnel_output(self):
+        events = Queue()
+        watch(io.StringIO("INFO | https://test-link.trycloudflare.com   | \n"), events)
+        self.assertEqual(events.get_nowait(), "test-link.trycloudflare.com")
+
+    def test_access(self):
+        with share_server(Fake(), "secret") as server:
+            server.public_host = "test-link.trycloudflare.com"
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{server.server_port}"
+                headers = {"Host": server.public_host, "X-Forwarded-Proto": "https",
+                           "Authorization": server.authorization.decode()}
+                for override, expected in [({"Host":"wrong"},403), ({"Origin":"https://other.com"},403),
+                                           ({"X-Forwarded-Proto":"http"},403), ({"Authorization":""},401),
+                                           ({"Authorization":"Basic wrong"},401)]:
+                    with self.assertRaises(HTTPError) as err:
+                        urlopen(Request(url+"/api/status", headers=headers | override),timeout=3)
+                    self.assertEqual(err.exception.code, expected)
+                with urlopen(Request(url+"/", headers=headers),timeout=3) as res:
+                    self.assertIn(b"ViNorm", res.read())
+                headers.update({"Content-Type":"application/json", "Origin":"https://"+server.public_host})
+                req = Request(url+"/api/analyze", b'{"text":"hello"}', headers)
+                with urlopen(req,timeout=3) as res:
+                    data = res.read()
+                    self.assertIn(b"hello",data)
+                    self.assertNotIn(b"private",data)
+            finally:
+                server.shutdown()
+                thread.join()
