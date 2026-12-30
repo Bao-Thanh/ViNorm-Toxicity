@@ -74,3 +74,35 @@ class TestShare(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join()
+
+
+class TestReadiness(unittest.TestCase):
+    def test_dns_then_ok(self):
+        from unittest.mock import Mock
+        import socket
+        from share import wait_ready
+        proc = Mock()
+        proc.poll.return_value = None
+        with patch("share.HTTPSConnection") as factory, patch("share.time.sleep"):
+            client = factory.return_value
+            client.request.side_effect = [socket.gaierror("NXDOMAIN"), None]
+            response = client.getresponse.return_value
+            response.status = 401
+            response.getheader.side_effect = {"X-ViNorm-Instance": "abc",
+                "WWW-Authenticate": 'Basic realm="ViNorm"'}.get
+            self.assertTrue(wait_ready("test.invalid", "abc", proc))
+            self.assertEqual(client.request.call_count, 2)
+            self.assertNotIn("Authorization", client.request.call_args.kwargs["headers"])
+
+    def test_wrong_tunnel_and_timeout(self):
+        from unittest.mock import Mock
+        from share import wait_ready
+        proc = Mock()
+        proc.poll.return_value = None
+        with patch("share.HTTPSConnection") as factory:
+            response = factory.return_value.getresponse.return_value
+            response.status = 401
+            response.getheader.return_value = "other"
+            self.assertFalse(wait_ready("test.invalid", "abc", proc, seconds=0))
+            response.status = 502
+            self.assertFalse(wait_ready("test.invalid", "abc", proc, seconds=0))

@@ -2,6 +2,10 @@
 import base64
 from contextlib import contextmanager
 import hmac
+from http.client import HTTPSConnection, HTTPException
+import socket
+import ssl
+import time
 from http.server import ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -38,6 +42,7 @@ class ShareHandler(Handler):
             self.send_response(401)
             self.send_header("WWW-Authenticate", 'Basic realm="ViNorm"')
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-ViNorm-Instance", self.server.instance)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return False
@@ -65,6 +70,7 @@ def share_server(engine, password):
     server = ThreadingHTTPServer(("127.0.0.1", 0), ShareHandler)
     server.engine = engine
     server.public_host = None
+    server.instance = secrets.token_hex(16)
     server.slot = threading.Lock()
     server.authorization = b"Basic " + base64.b64encode(("vinorm:" + password).encode())
     return server
@@ -140,6 +146,43 @@ def portable(directory, downloads):
                      f"{directory} rồi chạy lại share.py. Không cần cài MSI.")
 
 
+def probe(host, instance):
+    """Verify this tunnel's login challenge, without sending login credentials."""
+    connection = HTTPSConnection(host, timeout=5)
+    try:
+        connection.request("GET", "/api/status", headers={"Cache-Control": "no-cache"})
+        response = connection.getresponse()
+        if (response.status == 401 and response.getheader("X-ViNorm-Instance") == instance
+                and response.getheader("WWW-Authenticate") == 'Basic realm="ViNorm"'):
+            return None
+        return f"HTTP {response.status} chưa xác nhận được ViNorm"
+    except socket.gaierror:
+        return "DNS chưa phân giải được tên miền"
+    except ssl.SSLError:
+        return "Không xác minh được kết nối TLS"
+    except (OSError, HTTPException) as exc:
+        return f"Chưa kết nối được ({type(exc).__name__})"
+    finally:
+        connection.close()
+
+
+def wait_ready(host, instance, proc, seconds=45):
+    deadline = time.monotonic() + seconds
+    last = None
+    while proc.poll() is None:
+        issue = probe(host, instance)
+        if not issue:
+            return True
+        if issue != last:
+            print(f"{issue}. Đang chờ…", flush=True)
+            last = issue
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(3, remaining))
+    return False
+
+
 def main():
     from vinorm_runtime import use_project_python
     use_project_python()
@@ -159,17 +202,35 @@ def main():
     for name, error in result["errors"].items():
         print(f"{name} chưa sẵn sàng: {error}")
     password = secrets.token_urlsafe(15)
-    with share_server(engine, password) as server, tunnel(binary, server.server_port) as (host, proc):
-        server.public_host = host
-        print(f"\nLink: https://{host}\nUser: vinorm\nPassword: {password}\n"
-              "Chỉ gửi riêng cho người xem. Nhấn Ctrl+C để ngừng chia sẻ.", flush=True)
-        server.timeout = 1
+    with share_server(engine, password) as server:
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
         try:
-            while proc.poll() is None:
-                server.handle_request()
+            for attempt in (1, 2):
+                with tunnel(binary, server.server_port) as (host, proc):
+                    server.public_host = host
+                    print(f"Đang kiểm tra DNS và HTTPS ({attempt}/2): {host}", flush=True)
+                    ready = wait_ready(host, server.instance, proc)
+                    if not ready and attempt == 1:
+                        print("Chưa xác nhận được link đầu. Đang tạo đường hầm mới.", flush=True)
+                        server.public_host = None
+                        continue
+                    if proc.poll() is not None:
+                        raise SystemExit("Cloudflared đã dừng. Hãy xem lỗi kết nối phía trên.")
+                    if ready:
+                        print("Đã xác nhận HTTPS và yêu cầu đăng nhập ViNorm từ máy này.")
+                    else:
+                        print("CHƯA XÁC MINH. Chỉ thử link này bằng 4G/5G, chưa gửi cho thầy.")
+                    print(f"Link: https://{host}\nUser: vinorm\nPassword: {password}\n"
+                          "Nhấn Ctrl+C để ngừng chia sẻ.", flush=True)
+                    while proc.poll() is None:
+                        time.sleep(1)
+                    raise SystemExit("Đường hầm đã dừng. Link này không còn sử dụng được.")
         except KeyboardInterrupt:
             return
-        raise SystemExit("Cloudflare Tunnel stopped. Run share.py for a new link.")
+        finally:
+            server.shutdown()
+            worker.join()
 
 
 if __name__ == "__main__":
