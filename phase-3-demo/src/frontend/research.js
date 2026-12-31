@@ -75,7 +75,7 @@
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===r.id)));
       view.replaceChildren();
       const info=add(view,'div','','insight');
-      add(info,'h3',r.id+' · '+methods[r.id]+(r.id==='E5'?' v2':''));
+      add(info,'h3',r.id+' · '+methods[r.id]);
       add(info,'p',r.id==='E0'?'Mốc đối chứng dùng bình luận gốc.':
         'Đã thay đổi '+num(r.changed)+' bình luận. So với E0, '+r.fixed+' câu chuyển từ sai sang đúng và '+r.broken+' câu chuyển từ đúng sang sai.');
       add(info,'strong',num(r.correct)+' đúng · '+num(r.fp+r.fn)+' sai');
