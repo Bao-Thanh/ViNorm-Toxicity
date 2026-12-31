@@ -57,6 +57,10 @@ setImmediate(()=>{
   assert.equal(nodes.research.hidden,false);
   assert.equal(nodes.saveTest.disabled,false);
   const report=nodes.researchReport;
+  const stats=JSON.stringify(report.children[0]);
+  assert.ok(!stats.includes('NaN'));
+  assert.ok(stats.includes('E3 · 63,92%'));
+  assert.ok(stats.includes('E1 · 86,44%'));
   const detail=report.children[2];
   const picks=detail.children.find(e=>e.className==='picks');
   assert.equal(picks.children.length,6);

@@ -112,13 +112,13 @@ dialog::backdrop{background:#10273c66}
 .barrow{display:grid;grid-template-columns:32px 1fr 86px;align-items:center;text-align:right;gap:9px;margin:7px 0;font-size:12px}
 .rail{height:9px;border-radius:6px;background:#dbe5ec}
 .rail i{display:block;height:100%;border-radius:inherit;background:#137d73}
-.barrow:has(.E0) i{background:#64748b}
-.barrow:has(.E2) i{background:#5169c6}
+.barrow:has(.E0) .rail i{background:#64748b}
+.barrow:has(.E2) .rail i{background:#5169c6}
 .E4{color:#92400e;background:#fef3c7}
 .E5{color:#075985;background:#e0f2fe}
-.barrow:has(.E5) i{background:#0284c7}
-.barrow:has(.E4) i{background:#ba6411}
-.barrow:has(.E3) i{background:#8754b4}
+.barrow:has(.E5) .rail i{background:#0284c7}
+.barrow:has(.E4) .rail i{background:#ba6411}
+.barrow:has(.E3) .rail i{background:#8754b4}
 .modes,.actions,.picks{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .modes{padding-top:10px;border-bottom:1px solid #cbd9e3;gap:28px}
 .modes button{font-size:14px;color:var(--muted);padding:13px 0;border-bottom:3px solid transparent}

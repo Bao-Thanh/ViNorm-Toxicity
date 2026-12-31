@@ -40,8 +40,8 @@
     root.replaceChildren();
     const top=add(root,'div','','studyStats');
     for(const [title,value,sub] of [
-      ['Khớp câu nhiều nhất',best('exact').id+' · '+percent(best('match')),num(best('exact').exact)+' / '+num(data.lexCount)+' câu ViLexNorm'],
-      ['Phân loại đúng nhiều nhất',best('correct').id+' · '+percent(best('accuracy')),num(best('correct').correct)+' / '+num(data.hosCount)+' câu ViHOS'],
+      ['Khớp câu nhiều nhất',best('exact').id+' · '+percent(best('exact').match),num(best('exact').exact)+' / '+num(data.lexCount)+' câu ViLexNorm'],
+      ['Phân loại đúng nhiều nhất',best('correct').id+' · '+percent(best('correct').accuracy),num(best('correct').correct)+' / '+num(data.hosCount)+' câu ViHOS'],
       ['Ít bỏ sót nhất',best('recall').id+' · '+best('recall').fn+' câu','Trong '+num(rows[0].tp+rows[0].fn)+' bình luận độc hại']
     ]){
       const card=add(top,'article','','card');
