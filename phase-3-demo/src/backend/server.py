@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.trusted():
             return self.send({}, 403)
         if self.path == "/api/status":
-            return self.send(self.server.engine.status())
+            return self.send(dict(self.server.engine.status(), methods=METHODS))
         if self.path not in ASSETS:
             return self.send({}, 404)
         filename, mime = ASSETS[self.path]

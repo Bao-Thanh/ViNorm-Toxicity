@@ -11,6 +11,14 @@ const document={getElementById:id=>nodes[id],querySelectorAll:()=>[],addEventLis
 const scope=vm.createContext({document,assert});
 vm.runInContext(file('app.js').replace(/^init\(\);/m,''),scope);
 vm.runInContext(`
+const legacy={issues:{E0:null,E1:null,E2:null,E3:null}};
+assert.equal(supported(legacy,'E4'),false);
+assert.equal(supported(legacy,'E1'),true);
+assert.equal(supported({issues:{E4:null},methods:['E0']},'E4'),false);
+assert.equal(supported({issues:{E4:null},methods:['E0','E4']},'E4'),true);
+statusData=legacy;
+$('text').value='  ';updateRun();assert.equal($('run').disabled,true);
+$('text').value='nhin nhu cc';updateRun();assert.equal($('run').disabled,false);
 assert.equal(metricsFor([[0,0],[1,1]])[0],1);
 assert.equal(metricsFor([[0,1],[1,0]])[0],0);
 const rows=[0,1].map((v,i)=>({id:i+1,truth:1,original:'ko x',outputs:{

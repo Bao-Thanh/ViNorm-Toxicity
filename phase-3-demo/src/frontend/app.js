@@ -42,9 +42,18 @@ function modelInfo(){
   add(box,'button','Kiểm tra lại','link').onclick=async()=>{await init();modelInfo()};
 }
 $('status').onclick=modelInfo;
+function updateRun(){
+  const ready=batch ? !!$('file').files?.length : !!$('text').value.trim();
+  $('run').disabled=pending||!statusData||!ready;
+}
+function supported(s,id){
+  return Object.hasOwn(s.issues,id)&&(!s.methods||s.methods.includes(id));
+}
 async function init(){
   try{
     const s=await api('status');
+    const missing=Object.keys(methods).filter(id=>!supported(s,id));
+    if(missing.includes('E0'))throw Error('Máy chủ thiếu E0. Hãy khởi động lại app.py.');
     statusData=s;
     const issues=Object.values(s.issues).filter(Boolean).length;
     $('statusLabel').textContent=issues?'Thiếu '+issues+' mô hình':'Đủ checkpoint';
@@ -55,21 +64,24 @@ async function init(){
       const input=add(row,'input','');
       input.type='checkbox';
       input.value=id;
-      input.checked=!s.issues[id];
-      input.disabled=!!s.issues[id]||id==='E0';
+      input.checked=supported(s,id)&&!s.issues[id];
+      input.disabled=!input.checked||id==='E0';
       add(row,'span',id,'code '+id);
       add(row,'span',name);
-      add(row,'small',s.issues[id]?'Chưa có tệp':id==='E0'?'Đối chứng':'');
+      add(row,'small',!supported(s,id)?'Cần khởi động lại':s.issues[id]?'Chưa có tệp':id==='E0'?'Đối chứng':'');
     }
-    message('warning',s.issues.PhoBERT?'Chưa có PhoBERT hoàn chỉnh. Bạn vẫn có thể xem văn bản chuẩn hóa. Hãy train Phase 2 để phân loại.':'');
+    const restart=missing.length?'Máy chủ chưa hỗ trợ '+missing.join(', ')+'. Dừng app.py cũ bằng Ctrl+C, chạy lại và mở đúng URL in trong terminal.':'';
+    if(restart)$('statusLabel').textContent='Cần khởi động lại';
+    message('warning',[restart,s.issues.PhoBERT?'Chưa có PhoBERT hoàn chỉnh. Bạn vẫn có thể xem văn bản chuẩn hóa. Hãy train Phase 2 để phân loại.':''].filter(Boolean).join(' '));
   }catch(e){
+    statusData=null;
     $('statusLabel').textContent='Mất kết nối';
     message('warning',e.message);
-  }
+  }finally{updateRun()}
 }
 $('all').onclick=()=>document.querySelectorAll('#choices input:enabled').forEach(i=>i.checked=true);
 function toggle(value){
-  batch=value;
+  batch=value;updateRun();
   $('single').setAttribute('aria-pressed',String(!batch));
   $('batch').setAttribute('aria-pressed',String(batch));
   $('singlePanel').hidden=batch;
@@ -77,7 +89,7 @@ function toggle(value){
 }
 $('batch').onclick=()=>toggle(true);
 $('single').onclick=()=>toggle(false);
-$('text').oninput=()=>{$('length').textContent=$('text').value.length+' / 1.000'};
+$('text').oninput=()=>{updateRun();$('length').textContent=$('text').value.length+' / 1.000'};
 function setText(text){
   $('text').value=text;
   $('text').oninput();
@@ -85,7 +97,7 @@ function setText(text){
 }
 $('clear').onclick=()=>setText('');
 document.querySelectorAll('.samples button').forEach((button,i)=>button.onclick=()=>setText(examples[i]));
-$('file').onchange=()=>{$('filename').textContent=$('file').files[0]?.name||'Chọn tệp CSV'};
+$('file').onchange=()=>{updateRun();$('filename').textContent=$('file').files[0]?.name||'Chọn tệp CSV'};
 
 function download(name,rows){
   function cell(value){
@@ -210,7 +222,8 @@ $('history').onclick=()=>{
   };
 };
 async function analyze(){
-  if(pending)return;
+  updateRun();
+  if($('run').disabled)return;
   const methods=Array.from(document.querySelectorAll('#choices input:checked'),el=>el.value);
   pending=true;
   $('run').disabled=$('history').disabled=$('export').disabled=true;
@@ -241,7 +254,8 @@ async function analyze(){
     add(dialog('Chưa thể phân tích'),'p',e.message);
   }finally{
     $('busy').hidden=true;
-    $('run').disabled=$('history').disabled=pending=false;
+    $('history').disabled=pending=false;
+    updateRun();
     $('export').disabled=!current;
   }
 }
