@@ -6,6 +6,7 @@
 <title>ViNorm · Kiểm duyệt bình luận</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<script src="/research.js" defer></script>
 </head>
 <body>
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -24,6 +25,11 @@
  <button id="history"><svg><use href="#clock"/></svg>Lịch sử <span id="total">0</span></button>
 </div></header>
 <main class="wrap">
+ <nav class="modes" aria-label="Chế độ làm việc">
+  <button id="demoMode" aria-pressed="true" aria-controls="demo"><svg><use href="#message"/></svg>Phân tích</button>
+  <button id="testMode" aria-pressed="false" aria-controls="research"><svg><use href="#chart"/></svg>Kết quả thực nghiệm</button>
+ </nav>
+ <div id="demo">
  <div class="heading"><div><h1>Kiểm duyệt bình luận</h1>
  <p>So sánh cách PhoBERT nhận diện nội dung độc hại trước và sau chuẩn hóa.</p></div>
  <button id="export" class="outline" disabled><svg><use href="#download"/></svg>Xuất CSV</button></div>
@@ -47,9 +53,6 @@
   <details class="ins"><summary>Các phương pháp hoạt động thế nào?</summary>
   <p>E0 giữ nguyên câu. E1 tra từ điển. E2 dùng BARTpho viết lại câu. E3 xét ngữ cảnh để chọn cách sửa hoặc giữ nguyên. E4 khôi phục dấu theo cụm từ và xử lý một số từ lóng theo quy tắc. E4 không cần huấn luyện. E5 học từ điển và cách khôi phục dấu từ ViLexNorm, xét hai từ lân cận và giữ nguyên khi điểm chưa đạt ngưỡng.</p>
   <p>Các nhánh xử lý song song về mặt thiết kế, cùng dùng PhoBERT và một ngưỡng phân loại.</p></details>
-  <details class="ins"><summary>Kết quả ViLexNorm và ViHOS</summary>
-  <p>Chọn một hoặc nhiều tệp metrics.json của hai phase. Chỉ đọc trong trình duyệt.</p>
-  <input id="metrics" type="file" multiple accept=".json"><div id="bench"></div></details>
   <p id="warning" hidden></p>
   <button class="primary" id="run" disabled>Phân tích <svg><use href="#arrow"/></svg></button>
   <div class="hint">Xử lý tại máy chạy ViNorm · Ctrl + Enter để phân tích</div>
@@ -82,6 +85,17 @@
     <p class="hint" id="note"></p>
   </div>
  </section></div>
+ </div>
+ <section id="research" hidden>
+  <div class="heading"><div><h1>Ảnh hưởng của chuẩn hóa</h1>
+  <p>Tập kiểm tra · E0–E5 · PhoBERT cố định · E5 phiên bản 2</p></div>
+  <div class="actions"><button id="printTest" class="outline">In / PDF</button>
+  <button id="saveTest" disabled class="outline"><svg><use href="#download"/></svg>Xuất CSV</button></div></div>
+  <div id="researchReport" aria-live="polite">Đang đọc kết quả…</div>
+  <details class="ins"><summary>Đọc thêm báo cáo từ máy</summary>
+  <p>Chọn một hoặc nhiều tệp metrics.json của hai phase. Tệp chỉ được đọc trong trình duyệt và không thay đổi bảng test ở trên.</p>
+  <input id="metrics" type="file" multiple accept=".json"><div id="bench"></div></details>
+ </section>
  <footer>ViNorm · CS2205 · UIT <span>Nguyễn Lê Bảo Thanh · 26848206</span></footer>
 </main>
 <dialog id="modal"><div class="line"><h2 id="modalTitle"></h2><button id="close" aria-label="Đóng">×</button></div><div id="modalBody"></div></dialog>

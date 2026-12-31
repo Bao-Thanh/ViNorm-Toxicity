@@ -102,7 +102,7 @@ $('file').onchange=()=>{updateRun();$('filename').textContent=$('file').files[0]
 function download(name,rows){
   function cell(value){
     let t=String(value??'');
-    if(/^[\s\uFEFF]*[=+@-]/.test(t)) t="'"+t;
+    if(typeof value==="string"&&/^[\s\uFEFF]*[=+@-]/.test(t)) t="'"+t;
     return '"'+t.replaceAll('"','""')+'"';
   }
   const csv=rows.map(r=>r.map(cell).join(',')).join('\r\n');
@@ -215,7 +215,7 @@ $('history').onclick=()=>{
   historyList.forEach(r=>{
     const entry=add(box,'button',r.items[0].original.slice(0,72));
     add(entry,'p',time(r.total_ms)+' · '+r.when+' · '+r.items.length+' câu · '+r.methods.join(', '));
-    entry.onclick=()=>{$('modal').close();show(r);if(r.items.length===1){toggle(false);setText(r.items[0].original)}};
+    entry.onclick=()=>{$('modal').close();$('demoMode').click();show(r);if(r.items.length===1){toggle(false);setText(r.items[0].original)}};
   });
   if(historyList.length)add(box,'button','Xóa phiên này','link').onclick=()=>{
     if(confirm('Xóa toàn bộ lịch sử và quyết định trong phiên này?')) location.reload();
@@ -248,7 +248,7 @@ async function analyze(){
     historyList.length=Math.min(historyList.length,10);
     $('total').textContent=historyList.length;
     show(result);
-    if(innerWidth<=850) document.querySelector('.panel').scrollIntoView({behavior:'smooth'});
+    if(!$('demo').hidden&&innerWidth<=850) document.querySelector('.panel').scrollIntoView({behavior:'smooth'});
   }catch(e){
     if(current)show(current);else $('empty').hidden=false;
     add(dialog('Chưa thể phân tích'),'p',e.message);
@@ -261,7 +261,7 @@ async function analyze(){
 }
 $('run').onclick=analyze;
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey&&e.key==='Enter'&&!$('modal').open){e.preventDefault();analyze()}
+  if(!$('demo').hidden&&e.ctrlKey&&e.key==='Enter'&&!$('modal').open){e.preventDefault();analyze()}
 });
 init();
 

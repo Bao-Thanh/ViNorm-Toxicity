@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const file=name=>fs.readFileSync(__dirname+'/../frontend/'+name,'utf8');
 function element(tag){
-  return {tag,children:[],style:{},classList:{add(){}},value:'',
+  return {tag,children:[],style:{},classList:{add(){}},setAttribute(k,v){this[k]=v},value:'',
     append(x){this.children.push(x)}, replaceChildren(){this.children=[]},
     insertRow(){const tr=element('tr');this.append(tr);return tr}};
 }
@@ -43,3 +43,34 @@ assert.ok(!JSON.stringify($('impact')).includes('"textContent":"Macro-F1"'));
   assert.ok(result.includes('ViLexNorm')&&result.includes('ViHOS')&&result.includes('60%'));
   console.log('Dashboard OK');
 })();
+
+// Exercise the saved research report independently from demo inference.
+const saved=JSON.parse(file('test-results.json'));
+scope.fetch=async path=>{
+  assert.equal(path,'/test-results.json');
+  return {ok:true,json:async()=>saved};
+};
+vm.runInContext(file('research.js'),scope);
+setImmediate(()=>{
+  nodes.testMode.onclick();
+  assert.equal(nodes.demo.hidden,true);
+  assert.equal(nodes.research.hidden,false);
+  assert.equal(nodes.saveTest.disabled,false);
+  const report=nodes.researchReport;
+  const detail=report.children[2];
+  const picks=detail.children.find(e=>e.className==='picks');
+  assert.equal(picks.children.length,6);
+  picks.children[1].onclick();
+  assert.ok(JSON.stringify(detail).includes('18 câu chuyển từ sai sang đúng và 8 câu chuyển từ đúng sang sai'));
+  let csv;
+  scope.download=(name,rows)=>{csv=rows};
+  nodes.saveTest.onclick();
+  assert.equal(csv.length,7);
+  assert.equal(csv[6][10],15);
+  assert.equal(csv[6][11],16);
+  assert.equal(csv[2][9],956);
+  assert.equal(csv[4][3],668);
+  nodes.demoMode.onclick();
+  assert.equal(nodes.demo.hidden,false);
+  console.log('Saved research report OK');
+});
