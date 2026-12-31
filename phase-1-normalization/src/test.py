@@ -14,7 +14,7 @@ from vinorm import CHECKPOINTS, DATA, PHASE, Normalizer, evaluate, save_json
 
 FILES = {"E0": (), "E1": ("dictionary.json",),
          "E2": ("config.json", "model.safetensors", "dict.txt", "sentencepiece.bpe.model"),
-         "E3": ("config.json", "model.safetensors")}
+         "E3": ("config.json", "model.safetensors"), "E4": ()}
 
 
 def load_test(path):
@@ -112,7 +112,7 @@ input,select{font:inherit;padding:.55em;border:1px solid #b3bfce;border-radius:6
 small{color:#36558d;font-weight:700}label{display:inline-block;margin:5px}
 </style><small>ViNorm-Toxicity &nbsp; / &nbsp; PHASE 1</small>
 <h1>Kiểm tra chuẩn hóa bình luận</h1>''',
-             f'<b>{len(rows):,} câu</b> · E0 giữ nguyên · E1 từ điển · E2 BARTpho · E3 Transformer nhỏ',
+             f'<b>{len(rows):,} câu</b> · E0 giữ nguyên · E1 từ điển · E2 BARTpho · E3 Transformer nhỏ · E4 Quy tắc ngữ cảnh',
              '<div class="scroll"><table><tr><th>Phương pháp</th><th>Khớp câu</th>'
              '<th>Phép sửa trước → sau</th><th>Mức giảm</th><th>Câu thay đổi</th></tr>']
     for m in sorted(scores.keys() | errors.keys()):

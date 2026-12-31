@@ -10,6 +10,7 @@ FIRST = ROOT / "phase-1-normalization" / "checkpoints"
 SECOND = ROOT / "phase-2-toxic-detection" / "checkpoints"
 FILES = {
     "E0": (),
+    "E4": (),
     "E1": ("dictionary.json",),
     "E2": ("model.safetensors", "config.json", "dict.txt", "sentencepiece.bpe.model"),
     "E3": ("config.json", "model.safetensors"),
@@ -18,7 +19,7 @@ FILES = {
 
 
 def problem(name):
-    if name == "E0":
+    if name in ("E0", "E4"):
         return None
     path = SECOND / "phobert" if name == "PhoBERT" else FIRST / name
     if path.with_suffix(".incomplete").exists():

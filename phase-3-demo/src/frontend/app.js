@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const methods = {E0:'Văn bản gốc', E1:'Từ điển', E2:'BARTpho', E3:'Transformer'};
+const methods = {E0:'Văn bản gốc', E1:'Từ điển', E2:'BARTpho', E3:'Transformer', E4:'Quy tắc ngữ cảnh'};
 const examples = ['Shop tư vấn nhiệt tình, mình ko có gì để chê.', 'Sp xịn zậy mà h mới biết á :D', 'Mày nói chuyện nguuu quá, im đi!'];
 const historyList = [];
 let current, selected, batch=false, pending=false, statusData;
@@ -36,7 +36,7 @@ function modelInfo(){
   if(!statusData){add(box,'p','Chưa kết nối được máy chủ.');return}
   for(const [id,issue] of Object.entries(statusData.issues)){
     const line=add(box,'div',id+' · '+(methods[id]||'Phân loại'));
-    add(line,'p',issue||(id==='E0'?'Luôn có sẵn':'Đã tìm thấy tệp checkpoint'));
+    add(line,'p',issue||(['E0','E4'].includes(id)?'Không cần checkpoint':'Đã tìm thấy tệp checkpoint'));
   }
   add(box,'p','Đây là kiểm tra tệp. Mô hình được nạp khi phân tích lần đầu. Sau khi train lại, hãy khởi động lại ứng dụng.');
   add(box,'button','Kiểm tra lại','link').onclick=async()=>{await init();modelInfo()};

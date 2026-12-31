@@ -79,7 +79,7 @@ class Demo(unittest.TestCase):
         self.assertEqual(texts, ["mình, ko", "x\ny"])
         self.assertEqual(methods, ["E0", "E1"])
         for data in [{}, {"text": " "}, {"text": "a"*1001}, {"csv": "foo\nx"},
-                     {"text": "z", "methods": ["E4"]}, {"csv": "text\n" + "x\n"*101}]:
+                     {"text": "z", "methods": ["E9"]}, {"csv": "text\n" + "x\n"*101}]:
             self.assertRaises(ValueError, parse, data)
 
     def test_partial_and_security(self):
@@ -113,14 +113,14 @@ class Demo(unittest.TestCase):
                 self.assertEqual(data["errors"], {})
                 self.assertEqual(data["threshold"], .65)
                 reference = detector.Detector("cpu")
-                for m in ("E0","E1","E2","E3"):
+                for m in ("E0","E1","E2","E3","E4"):
                     text = load_normalizer(m, root=first)("mình ko mua")
                     self.assertEqual(reference.predict([text], 4)[0], data["items"][0]["outputs"][m])
                 (first / "E2.incomplete").touch()
                 partial = post(url, {"csv":"text\nmình ko mua\nchào"})
                 self.assertEqual(set(partial["errors"]), {"E2"})
                 self.assertEqual(len(partial["items"]), 2)
-                self.assertEqual(set(partial["items"][0]["outputs"]), {"E0","E1","E3"})
+                self.assertEqual(set(partial["items"][0]["outputs"]), {"E0","E1","E3","E4"})
 
 
 if __name__ == "__main__":

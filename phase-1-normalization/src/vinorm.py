@@ -115,8 +115,11 @@ class Normalizer:
         elif self.method == "E3":
             from context_model import load_context
             self.predict = load_context(root / "E3", device)
+        elif self.method == "E4":
+            from hybrid import normalize
+            self.predict = lambda texts: [normalize(t) for t in texts]
         else:
-            raise ValueError("Use E0, E1, E2 or E3")
+            raise ValueError("Use E0, E1, E2, E3 or E4")
 
     def batch(self, texts):
         texts = list(texts)

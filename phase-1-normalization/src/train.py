@@ -28,7 +28,7 @@ def fit_dictionary(train, dev, out):
 
 
 # Run offline methods first. E2 may require a gated download.
-METHODS = ("E0", "E1", "E3", "E2")
+METHODS = ("E0", "E1", "E3", "E4", "E2")
 DEFAULT_EPOCHS = {"E2": 3, "E3": 8}
 
 
@@ -67,11 +67,11 @@ def main(argv=None):
         cli.error("epochs and batch-size must be positive")
     methods = METHODS if args.method == "ALL" else (args.method,)
     splits = ["dev", "test"] if args.test else ["dev"]
-    for name in splits + ([] if args.method == "E0" else ["train"]):
+    for name in splits + ([] if args.method in ("E0", "E4") else ["train"]):
         if not (DATA / f"{name}.jsonl").is_file():
             cli.error(f"Missing {name}.jsonl. Run data/process/generate.py first")
     dev = read_split("dev")
-    train = [] if args.method == "E0" else read_split("train")
+    train = [] if args.method in ("E0", "E4") else read_split("train")
     CHECKPOINTS.mkdir(parents=True, exist_ok=True)
     failed = {}
     for method in methods:
@@ -110,8 +110,8 @@ def main(argv=None):
 def run_method(method, args, train, dev, splits, root):
     out = root / method
     device = "cpu"
-    if method == "E0":
-        print("Original text: evaluation only, no training.")
+    if method in ("E0", "E4"):
+        print(method, "evaluation only, no training.")
     elif method == "E1":
         fit_dictionary(train, dev, out)
     else:
@@ -128,8 +128,8 @@ def run_method(method, args, train, dev, splits, root):
             train_bart(train, dev, out, args.epochs or DEFAULT_EPOCHS[method],
                        device, args.batch_size, source)
     model = Normalizer(method, root=root, device=device)
-    report = {"method": method, "train_count": 0 if method == "E0" else len(train)}
-    if method != "E0":
+    report = {"method": method, "train_count": 0 if method in ("E0", "E4") else len(train)}
+    if method not in ("E0", "E4"):
         report["seed"] = args.seed
         report["train_sha256"] = hashlib.sha256((DATA / "train.jsonl").read_bytes()).hexdigest()
     for split in splits:

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "experiment"
 MODEL = ROOT / "checkpoints" / "phobert"
 MARKER = MODEL.with_suffix(".incomplete")
-METHODS = ("E0", "E1", "E2", "E3")
+METHODS = ("E0", "E1", "E2", "E3", "E4")
 
 
 def positive(value):

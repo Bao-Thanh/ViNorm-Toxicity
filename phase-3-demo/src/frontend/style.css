@@ -114,4 +114,6 @@ dialog::backdrop{background:#10273c66}
 .rail i{display:block;height:100%;border-radius:inherit;background:#137d73}
 .barrow:has(.E0) i{background:#64748b}
 .barrow:has(.E2) i{background:#5169c6}
+.E4{color:#92400e;background:#fef3c7}
+.barrow:has(.E4) i{background:#ba6411}
 .barrow:has(.E3) i{background:#8754b4}
