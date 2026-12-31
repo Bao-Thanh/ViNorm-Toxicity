@@ -4,6 +4,7 @@ import threading
 from time import perf_counter
 
 from normalize import load_normalizer
+from learned_hybrid import checkpoint_version
 
 ROOT = Path(__file__).resolve().parents[3]
 FIRST = ROOT / "phase-1-normalization" / "checkpoints"
@@ -41,7 +42,7 @@ class Engine:
         self.models = {}
 
     def status(self):
-        return {"device": self.device, "issues": {m: problem(m) for m in FILES}}
+        return {"device": self.device, "e5_version": checkpoint_version(FIRST / "E5"), "issues": {m: problem(m) for m in FILES}}
 
     def resolve_device(self):
         if self.device == "auto":

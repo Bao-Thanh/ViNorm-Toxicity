@@ -67,7 +67,7 @@ async function init(){
       input.checked=supported(s,id)&&!s.issues[id];
       input.disabled=!input.checked||id==='E0';
       add(row,'span',id,'code '+id);
-      add(row,'span',name);
+      add(row,'span',name+(id==='E5'&&s.e5_version?' · v'+s.e5_version:''));
       add(row,'small',!supported(s,id)?'Cần khởi động lại':s.issues[id]?(id==='E5'?'Chạy train_e5.py':'Chưa có tệp'):id==='E0'?'Đối chứng':'');
     }
     const restart=missing.length?'Máy chủ chưa hỗ trợ '+missing.join(', ')+'. Dừng app.py cũ bằng Ctrl+C, chạy lại và mở đúng URL in trong terminal.':'';
@@ -378,6 +378,7 @@ $('metrics').onchange=async event=>{
     try{
       if(file.size>2**20)throw Error('Tối đa 1 MB mỗi tệp.');
       const data=JSON.parse(await file.text());
+      if(data?.e5_version)add(block,'p','E5 v'+data.e5_version);
       const norm=!!data?.methods;
       const scores=norm?data.methods:data?.scores;
       const entries=Object.entries(scores||{}).filter(([m])=>Object.hasOwn(methods,m));

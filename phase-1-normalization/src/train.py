@@ -6,6 +6,7 @@ if __name__ == "__main__":
 
 import argparse
 import hashlib
+from datetime import datetime
 import sys
 import tempfile
 from pathlib import Path
@@ -85,6 +86,10 @@ def main(argv=None):
                 run_method(method, args, train, dev, splits, root)
                 target = CHECKPOINTS / method
                 backup = root / "previous"
+                if method == "E5" and target.exists():
+                    backup = CHECKPOINTS / "archive" / datetime.now().strftime("E5-%Y%m%d-%H%M%S-%f")
+                    backup.parent.mkdir(exist_ok=True)
+                    print("Previous E5:", backup, flush=True)
                 if target.exists():
                     target.rename(backup)
                 try:
@@ -132,6 +137,8 @@ def run_method(method, args, train, dev, splits, root):
                        device, args.batch_size, source)
     model = Normalizer(method, root=root, device=device)
     report = {"method": method, "train_count": 0 if method in ("E0", "E4") else len(train)}
+    if method == "E5":
+        report["version"] = 2
     if method not in ("E0", "E4"):
         report["seed"] = args.seed
         report["train_sha256"] = hashlib.sha256((DATA / "train.jsonl").read_bytes()).hexdigest()

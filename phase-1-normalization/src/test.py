@@ -5,6 +5,7 @@ if __name__ == "__main__":
     use_project_python()
 
 import argparse
+from datetime import datetime
 import json
 import sys
 from html import escape
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from vinorm import CHECKPOINTS, DATA, PHASE, Normalizer, evaluate, save_json
 
-from learned_hybrid import FILES as E5_FILES
+from learned_hybrid import FILES as E5_FILES, checkpoint_version
 
 FILES = {"E0": (), "E1": ("dictionary.json",),
          "E2": ("config.json", "model.safetensors", "dict.txt", "sentencepiece.bpe.model"),
@@ -174,9 +175,13 @@ def main(argv=None):
         rows = rows[:args.limit]
         scores, predictions, errors = run(rows, methods, CHECKPOINTS, args.device)
         out = PHASE / "results" / "raw" / (split + "_preview" if args.limit else split) / "-".join(methods)
-        save_json(out / "metrics.json", {"source": str(args.file), "split": split, "limit": args.limit, "methods": scores, "errors": errors})
+        version = checkpoint_version(CHECKPOINTS / "E5") if "E5" in scores else None
+        if "E5" in methods:
+            out = out / datetime.now().strftime("run-%Y%m%d-%H%M%S-%f")
+        save_json(out / "metrics.json", {"e5_version": version, "source": str(args.file), "split": split, "limit": args.limit, "methods": scores, "errors": errors})
         page = out / "report.html"
-        page.write_text(report(rows, scores, predictions, errors, out.parent.name), encoding="utf8")
+        heading = split + (" (preview)" if args.limit else "") + (f" · E5 v{version}" if version else "")
+        page.write_text(report(rows, scores, predictions, errors, heading), encoding="utf8")
         print("Mở báo cáo:", page)
         print("Summary:", " | ".join(f"{m}: {'FAILED' if m in errors else 'OK'}" for m in methods))
         if errors:

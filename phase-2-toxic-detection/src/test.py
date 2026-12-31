@@ -51,6 +51,10 @@ def main():
     folder.mkdir(parents=True)
     info = dict(split=args.split, complete=complete, limit=args.limit, device=args.device,
                 batch_size=args.batch_size, model=config, overlap=overlaps, scores=scores, errors=errors)
+    if "E5" in results:
+        from learned_hybrid import checkpoint_version
+        from vinorm import CHECKPOINTS
+        info["e5_version"] = checkpoint_version(CHECKPOINTS / "E5")
     write_json(folder / "metrics.json", info)
     with (folder / "predictions.jsonl").open("w", encoding="utf8") as f:
         for item in paired:

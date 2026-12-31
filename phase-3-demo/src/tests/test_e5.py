@@ -51,3 +51,31 @@ class LearnedHybrid(unittest.TestCase):
             self.assertEqual(row["outputs"]["E5"]["text"], "sản phẩm tốt")
             self.assertEqual(row["truth"], 0)
             self.assertEqual(set(response["errors"]), {"PhoBERT"})
+
+    def test_v2_guardrails(self):
+        import unicodedata
+        from learned_hybrid import nfc
+        cases = [("v","vậy"), ("m","mày"), ("n","nó"), ("thanh","thành"),
+                 ("ngu","ngủ"), ("ng","người"), ("ma","mà"), ("a","anh")]
+        fit([pair(s,d) for s,d in cases]*8, [pair("v","vậy")], self.root / "E5")
+        predict = load_normalizer("E5", root=self.root)
+        for text in (":v :V :D", "m.n", "bạn Thanh", "ngu quá", "xe 150 cc",
+                     "Thằng mặt", "khỏe mạnh để", "lắm", "mày", "mà", "mà\u0300"):
+            decomposed = unicodedata.normalize("NFD", text)
+            self.assertEqual(predict(decomposed), nfc(text))
+        self.assertEqual(predict("v"), "vậy")
+
+    def test_accent_candidates_compete(self):
+        train = [pair("nhin", "nhiên"), pair("nhìn như", "nhìn như")]*6
+        fit(train, [pair("nhin nhu", "nhìn như")], self.root / "E5")
+        predict = load_normalizer("E5", root=self.root)
+        self.assertEqual(predict("nhin nhu"), "nhìn như")
+
+    def test_legacy_checkpoint(self):
+        path = self.root / "E5/config.json"
+        cfg = json.loads(path.read_text())
+        self.assertEqual(cfg["version"],2)
+        cfg["version"] = 1
+        cfg["threshold"] = 0.75  # Selected by v1 for this fixture.
+        path.write_text(json.dumps(cfg))
+        self.assertEqual(load_normalizer("E5",root=self.root)("sp tốt"),"sản phẩm tốt")
