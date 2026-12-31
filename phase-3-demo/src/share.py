@@ -196,7 +196,7 @@ def main():
     if issues["PhoBERT"]:
         raise SystemExit("Cần train xong Phase 2 trước khi chia sẻ. " + issues["PhoBERT"])
     print("Đang kiểm tra PhoBERT và nạp các mô hình trên máy…", flush=True)
-    result = engine.analyze(["Mình ko mua."], ["E0", "E1", "E2", "E3", "E4"])
+    result = engine.analyze(["Mình ko mua."], ["E0", "E1", "E2", "E3", "E4", "E5"])
     if result["items"][0]["outputs"].get("E0", {}).get("prediction") is None:
         raise SystemExit(f"Không thể phân loại. {result['errors']}")
     for name, error in result["errors"].items():

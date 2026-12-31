@@ -11,6 +11,7 @@ SECOND = ROOT / "phase-2-toxic-detection" / "checkpoints"
 FILES = {
     "E0": (),
     "E4": (),
+    "E5": ("dictionary.json", "language_model.json", "config.json"),
     "E1": ("dictionary.json",),
     "E2": ("model.safetensors", "config.json", "dict.txt", "sentencepiece.bpe.model"),
     "E3": ("config.json", "model.safetensors"),

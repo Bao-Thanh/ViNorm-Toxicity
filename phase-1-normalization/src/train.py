@@ -28,7 +28,7 @@ def fit_dictionary(train, dev, out):
 
 
 # Run offline methods first. E2 may require a gated download.
-METHODS = ("E0", "E1", "E3", "E4", "E2")
+METHODS = ("E0", "E1", "E3", "E4", "E5", "E2")
 DEFAULT_EPOCHS = {"E2": 3, "E3": 8}
 
 
@@ -112,6 +112,9 @@ def run_method(method, args, train, dev, splits, root):
     device = "cpu"
     if method in ("E0", "E4"):
         print(method, "evaluation only, no training.")
+    elif method == "E5":
+        from learned_hybrid import fit
+        fit(train, dev, out)
     elif method == "E1":
         fit_dictionary(train, dev, out)
     else:

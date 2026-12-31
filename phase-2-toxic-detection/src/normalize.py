@@ -44,7 +44,7 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf8")
     cli = argparse.ArgumentParser()
-    cli.add_argument("--methods", nargs="+", choices=["E0", "E1", "E2", "E3", "E4"], default=["E1"])
+    cli.add_argument("--methods", nargs="+", choices=["E0", "E1", "E2", "E3", "E4", "E5"], default=["E1"])
     cli.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     cli.add_argument("--split", choices=["train", "dev", "test"], default="dev")
     cli.add_argument("--text")

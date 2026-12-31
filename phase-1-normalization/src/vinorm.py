@@ -118,8 +118,11 @@ class Normalizer:
         elif self.method == "E4":
             from hybrid import normalize
             self.predict = lambda texts: [normalize(t) for t in texts]
+        elif self.method == "E5":
+            from learned_hybrid import load
+            self.predict = load(root / "E5")
         else:
-            raise ValueError("Use E0, E1, E2, E3 or E4")
+            raise ValueError("Use E0 through E5")
 
     def batch(self, texts):
         texts = list(texts)

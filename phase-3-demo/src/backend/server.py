@@ -9,7 +9,7 @@ FRONT = Path(__file__).resolve().parents[1] / "frontend"
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 MAX_BYTES = 1024 * 1024
-METHODS = ("E0", "E1", "E2", "E3", "E4")
+METHODS = ("E0", "E1", "E2", "E3", "E4", "E5")
 
 
 def parse(payload, *, include_labels=False):

@@ -48,6 +48,9 @@ def fixtures(root):
     for folder in [first / m for m in ("E1", "E2", "E3")] + [second / "phobert"]:
         folder.mkdir(parents=True)
     (first / "E1/dictionary.json").write_text('{"rules":{"ko":"không"}}', encoding="utf8")
+    from learned_hybrid import fit
+    pair = dict(original="mình ko mua", normalized="mình không mua")
+    fit([pair]*3, [pair], first / "E5")
     e3 = first / "E3"
     (e3 / "config.json").write_text('{"vocab":{},"options":{}}', encoding="utf8")
     save_model(Selector(2), str(e3 / "model.safetensors"))
@@ -89,7 +92,7 @@ class Demo(unittest.TestCase):
             (first / "E1/dictionary.json").write_text('{"rules":{"ko":"không"}}', encoding="utf8")
             with patch.object(engine, "FIRST", first), patch.object(engine, "SECOND", first), running(engine.Engine()) as url:
                 data = post(url, {"csv": "content\nmình ko mua\nchào"})
-                self.assertEqual(set(data["errors"]), {"E2", "E3", "PhoBERT"})
+                self.assertEqual(set(data["errors"]), {"E2", "E3", "E5", "PhoBERT"})
                 self.assertEqual(data["items"][0]["outputs"]["E1"]["text"], "mình không mua")
                 self.assertIsNone(data["items"][0]["outputs"]["E1"]["prediction"])
                 self.assertEqual(data["items"][1]["original"], "chào")
@@ -113,14 +116,14 @@ class Demo(unittest.TestCase):
                 self.assertEqual(data["errors"], {})
                 self.assertEqual(data["threshold"], .65)
                 reference = detector.Detector("cpu")
-                for m in ("E0","E1","E2","E3","E4"):
+                for m in ("E0","E1","E2","E3","E4","E5"):
                     text = load_normalizer(m, root=first)("mình ko mua")
                     self.assertEqual(reference.predict([text], 4)[0], data["items"][0]["outputs"][m])
                 (first / "E2.incomplete").touch()
                 partial = post(url, {"csv":"text\nmình ko mua\nchào"})
                 self.assertEqual(set(partial["errors"]), {"E2"})
                 self.assertEqual(len(partial["items"]), 2)
-                self.assertEqual(set(partial["items"][0]["outputs"]), {"E0","E1","E3","E4"})
+                self.assertEqual(set(partial["items"][0]["outputs"]), {"E0","E1","E3","E4","E5"})
 
 
 if __name__ == "__main__":

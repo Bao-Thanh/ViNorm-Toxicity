@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const methods = {E0:'Văn bản gốc', E1:'Từ điển', E2:'BARTpho', E3:'Transformer', E4:'Quy tắc ngữ cảnh'};
+const methods = {E0:'Văn bản gốc', E1:'Từ điển', E2:'BARTpho', E3:'Transformer', E4:'Quy tắc ngữ cảnh', E5:'Từ điển + ngữ cảnh'};
 const examples = ['Shop tư vấn nhiệt tình, mình ko có gì để chê.', 'Sp xịn zậy mà h mới biết á :D', 'Mày nói chuyện nguuu quá, im đi!'];
 const historyList = [];
 let current, selected, batch=false, pending=false, statusData;
@@ -68,7 +68,7 @@ async function init(){
       input.disabled=!input.checked||id==='E0';
       add(row,'span',id,'code '+id);
       add(row,'span',name);
-      add(row,'small',!supported(s,id)?'Cần khởi động lại':s.issues[id]?'Chưa có tệp':id==='E0'?'Đối chứng':'');
+      add(row,'small',!supported(s,id)?'Cần khởi động lại':s.issues[id]?(id==='E5'?'Chạy train_e5.py':'Chưa có tệp'):id==='E0'?'Đối chứng':'');
     }
     const restart=missing.length?'Máy chủ chưa hỗ trợ '+missing.join(', ')+'. Dừng app.py cũ bằng Ctrl+C, chạy lại và mở đúng URL in trong terminal.':'';
     if(restart)$('statusLabel').textContent='Cần khởi động lại';

@@ -12,9 +12,11 @@ from pathlib import Path
 
 from vinorm import CHECKPOINTS, DATA, PHASE, Normalizer, evaluate, save_json
 
+from learned_hybrid import FILES as E5_FILES
+
 FILES = {"E0": (), "E1": ("dictionary.json",),
          "E2": ("config.json", "model.safetensors", "dict.txt", "sentencepiece.bpe.model"),
-         "E3": ("config.json", "model.safetensors"), "E4": ()}
+         "E3": ("config.json", "model.safetensors"), "E4": (), "E5": E5_FILES}
 
 
 def load_test(path):
@@ -96,7 +98,7 @@ def filter_options(methods):
     return "".join(options)
 
 
-def report(rows, scores, predictions, errors):
+def report(rows, scores, predictions, errors, split="test"):
     parts = ['''<!doctype html><html lang="vi"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ViNorm · Kiểm tra chuẩn hóa</title>
@@ -112,7 +114,7 @@ input,select{font:inherit;padding:.55em;border:1px solid #b3bfce;border-radius:6
 small{color:#36558d;font-weight:700}label{display:inline-block;margin:5px}
 </style><small>ViNorm-Toxicity &nbsp; / &nbsp; PHASE 1</small>
 <h1>Kiểm tra chuẩn hóa bình luận</h1>''',
-             f'<b>{len(rows):,} câu</b> · E0 giữ nguyên · E1 từ điển · E2 BARTpho · E3 Transformer nhỏ · E4 Quy tắc ngữ cảnh',
+             f'<b>{escape(split)} · {len(rows):,} câu</b> · E0 giữ nguyên · E1 từ điển · E2 BARTpho · E3 Transformer nhỏ · E4 Quy tắc ngữ cảnh · E5 Từ điển và ngữ cảnh học từ dữ liệu',
              '<div class="scroll"><table><tr><th>Phương pháp</th><th>Khớp câu</th>'
              '<th>Phép sửa trước → sau</th><th>Mức giảm</th><th>Câu thay đổi</th></tr>']
     for m in sorted(scores.keys() | errors.keys()):
@@ -155,8 +157,12 @@ def main(argv=None):
     cli.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     cli.add_argument("--limit", type=int, help="Chỉ dự đoán N dòng đầu")
     cli.add_argument("--check-only", action="store_true", help="Chỉ kiểm tra cấu trúc tệp")
-    cli.add_argument("--file", type=Path, default=DATA / "test.jsonl")
+    source = cli.add_mutually_exclusive_group()
+    source.add_argument("--file", type=Path)
+    source.add_argument("--split", choices=["dev","test"])
     args = cli.parse_args(argv)
+    args.file = args.file or DATA / ((args.split or "test") + ".jsonl")
+    split = args.file.stem if args.file.stem in ("dev","test") else "custom"
     if args.limit is not None and args.limit < 1:
         cli.error("--limit phải lớn hơn 0")
     try:
@@ -167,10 +173,10 @@ def main(argv=None):
         methods = list(dict.fromkeys(args.methods or FILES))
         rows = rows[:args.limit]
         scores, predictions, errors = run(rows, methods, CHECKPOINTS, args.device)
-        out = PHASE / "results" / "raw" / ("preview" if args.limit else "test") / "-".join(methods)
-        save_json(out / "metrics.json", {"source": str(args.file), "methods": scores, "errors": errors})
+        out = PHASE / "results" / "raw" / (split + "_preview" if args.limit else split) / "-".join(methods)
+        save_json(out / "metrics.json", {"source": str(args.file), "split": split, "limit": args.limit, "methods": scores, "errors": errors})
         page = out / "report.html"
-        page.write_text(report(rows, scores, predictions, errors), encoding="utf8")
+        page.write_text(report(rows, scores, predictions, errors, out.parent.name), encoding="utf8")
         print("Mở báo cáo:", page)
         print("Summary:", " | ".join(f"{m}: {'FAILED' if m in errors else 'OK'}" for m in methods))
         if errors:
