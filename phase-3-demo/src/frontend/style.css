@@ -97,3 +97,21 @@ dialog::backdrop{background:#10273c66}
 .delta{font-size:12px;color:var(--muted);margin-top:5px}
 .delta.flip{color:#90500d;font-weight:600}
 .output p.notice{color:#844a10}
+.ins{margin:12px 0;padding:12px 14px;background:#f4f8fa;border:1px solid var(--line);border-radius:12px;font-size:13px;overflow-wrap:anywhere}
+.ins summary{cursor:pointer;color:#116860;font-weight:650}
+.ins h4{margin:16px 0 6px}
+.ins p{font-size:12px;line-height:1.55;margin:8px 0}
+.ins input{max-width:100%}
+#impact small,.output small{display:block;color:#476173;font-size:12px;overflow-wrap:anywhere}
+.output mark{background:#c8f3e8;color:#064d49;border-radius:4px;padding:1px 2px}
+.output.flipped{border-left:3px solid #d97706;padding-left:12px;background:#fffbf3}
+.scrollGrid{overflow-x:auto}
+.ins table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.ins th,.ins td{white-space:nowrap;text-align:right;padding:7px 6px;border-bottom:1px solid #dce5eb}
+.ins th:first-child,.ins td:first-child{text-align:left}
+.barrow{display:grid;grid-template-columns:32px 1fr 86px;align-items:center;text-align:right;gap:9px;margin:7px 0;font-size:12px}
+.rail{height:9px;border-radius:6px;background:#dbe5ec}
+.rail i{display:block;height:100%;border-radius:inherit;background:#137d73}
+.barrow:has(.E0) i{background:#64748b}
+.barrow:has(.E2) i{background:#5169c6}
+.barrow:has(.E3) i{background:#8754b4}

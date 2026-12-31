@@ -1,0 +1,37 @@
+// Run with node phase-3-demo/src/tests/test_dashboard.cjs
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const file=name=>fs.readFileSync(__dirname+'/../frontend/'+name,'utf8');
+function element(tag){
+  return {tag,children:[],style:{},classList:{add(){}},value:'',
+    append(x){this.children.push(x)}, replaceChildren(){this.children=[]},
+    insertRow(){const tr=element('tr');this.append(tr);return tr}};
+}
+const nodes=Object.fromEntries([...file('index.html').matchAll(/id="([^"]+)"/g)].map(m=>[m[1],element(m[1])]));
+const document={getElementById:id=>nodes[id],querySelectorAll:()=>[],addEventListener(){},createElement:element};
+const scope=vm.createContext({document,assert});
+vm.runInContext(file('app.js').replace(/^init\(\);/m,''),scope);
+vm.runInContext(`
+assert.equal(metricsFor([[0,0],[1,1]])[0],1);
+assert.equal(metricsFor([[0,1],[1,0]])[0],0);
+const rows=[0,1].map((v,i)=>({id:i+1,truth:1,original:'ko x',outputs:{
+  E0:{text:'ko x',prediction:v,probability:v},E1:{text:'không x',prediction:1-v,probability:1-v}}}));
+show({methods:['E0','E1'],items:rows,ms:{E0:4,E1:2},setup_ms:{PhoBERT:100},total_ms:106,device:'cpu',threshold:.4,errors:{}});
+assert.ok(JSON.stringify($('outputs')).includes('Từ gốc: ko'));
+assert.ok(JSON.stringify($('impact')).includes('Macro-F1'));
+for(const [f,id] of [['fixed',1],['broken',2],['up',1],['down',2]]){
+ $('filter').value=f;
+ assert.equal(filtered().length,1);assert.equal(filtered()[0].id,id);
+}
+delete rows[0].truth;delete rows[1].truth;
+dashboard(current);
+assert.ok(!JSON.stringify($('impact')).includes('"textContent":"Macro-F1"'));
+`,scope);
+(async()=>{
+  await nodes.metrics.onchange({target:{files:[
+    {name:'1.json',text:()=>JSON.stringify({methods:{E0:{count:10,edit_reduction_pct:0,exact_match_pct:50}}})},
+    {name:'2.json',text:()=>JSON.stringify({scores:{E0:{n:10,macro_f1:.5,precision:.6,recall:.4}}})}
+  ]}});
+  const result=JSON.stringify(nodes.bench);
+  assert.ok(result.includes('ViLexNorm')&&result.includes('ViHOS')&&result.includes('60%'));
+  console.log('Dashboard OK');
+})();

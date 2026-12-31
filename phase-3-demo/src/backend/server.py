@@ -12,7 +12,8 @@ MAX_BYTES = 1024 * 1024
 METHODS = ("E0", "E1", "E2", "E3")
 
 
-def parse(payload):
+def parse(payload, *, include_labels=False):
+    labels = []
     if not isinstance(payload, dict) or ("text" in payload) == ("csv" in payload):
         raise ValueError("Cần một bình luận hoặc tệp CSV.")
     methods = payload.get("methods", list(METHODS))
@@ -31,10 +32,18 @@ def parse(payload):
         key = next((k for k in fields if k.strip().lower() in ("content", "text", "comment")), None)
         if key is None or fields.count(key) != 1:
             raise ValueError("CSV cần cột content, text hoặc comment.")
+        targets = [k for k in fields if k.strip().lower() == "label"]
+        if len(targets) > 1:
+            raise ValueError("CSV có nhiều cột label.")
         texts = []
         for row in reader:
             if None in row:
                 raise ValueError(f"CSV thừa cột tại dòng {reader.line_num}.")
+            if targets:
+                value = (row[targets[0]] or "").strip()
+                if value not in ("", "0", "1"):
+                    raise ValueError(f"Dòng {reader.line_num}: label cần là 0, 1 hoặc trống.")
+                labels.append(int(value) if value else None)
             texts.append(row[key])
             if len(texts) > 100:
                 raise ValueError("Tối đa 100 bình luận mỗi lần.")
@@ -46,7 +55,7 @@ def parse(payload):
         if not isinstance(text, str) or not text.strip() or len(text) > 1000:
             raise ValueError(f"Bình luận {i} cần từ 1 đến 1.000 ký tự.")
         text.encode("utf8")
-    return texts, methods
+    return (texts, methods, labels) if include_labels else (texts, methods)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -92,13 +101,16 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= MAX_BYTES:
                 return self.send({"error": "Dữ liệu trống hoặc vượt 1 MB."}, 413)
-            texts, methods = parse(json.loads(self.rfile.read(size)))
+            texts, methods, labels = parse(json.loads(self.rfile.read(size)), include_labels=True)
         except (ValueError, csv.Error) as exc:
             return self.send({"error": str(exc)}, 400)
         try:
             result = self.server.engine.analyze(texts, methods)
         except Exception:
             return self.send({"error": "Không thể xử lý. Kiểm tra checkpoint và bộ nhớ."}, 500)
+        if labels:
+            for row, truth in zip(result["items"], labels, strict=True):
+                row["truth"] = truth
         self.send(result)
 
 

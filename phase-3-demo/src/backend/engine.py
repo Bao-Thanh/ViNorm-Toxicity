@@ -53,11 +53,11 @@ class Engine:
             self.detector = Detector(self.resolve_device())
         return self.detector
 
-    def normalize(self, method, texts):
+    def normalizer(self, method):
         if method not in self.models:
             device = self.resolve_device() if method in ("E2", "E3") else "cpu"
             self.models[method] = load_normalizer(method, root=FIRST, device=device)
-        return self.models[method].batch(texts)
+        return self.models[method]
 
     def analyze(self, texts, methods):
         with self.lock:
@@ -72,13 +72,17 @@ class Engine:
                 detector = self.classifier()
             except Exception as exc:
                 errors["PhoBERT"] = str(exc)
+            setup = {"PhoBERT": elapsed(start)}
             for method in methods:
                 tick = perf_counter()
                 try:
                     issue = problem(method)
                     if issue:
                         raise RuntimeError(issue)
-                    normalized = self.normalize(method, texts)
+                    normalizer = self.normalizer(method)
+                    setup[method] = elapsed(tick)
+                    tick = perf_counter()
+                    normalized = normalizer.batch(texts)
                     if len(normalized) != len(texts) or not all(isinstance(t, str) for t in normalized):
                         raise ValueError("Số câu chuẩn hóa không khớp")
                     outputs = [dict(text=t, prediction=None, probability=None) for t in normalized]
@@ -95,6 +99,6 @@ class Engine:
                     timing[method] = elapsed(tick)
                 except Exception as exc:
                     errors[method] = str(exc)
-            return {"items": items, "errors": errors, "ms": timing, "total_ms": elapsed(start),
+            return {"items": items, "setup_ms": setup, "errors": errors, "ms": timing, "total_ms": elapsed(start),
                     "device": self.device, "threshold": detector.config["threshold"] if detector else None,
                     "max_length": detector.config["max_length"] if detector else None}

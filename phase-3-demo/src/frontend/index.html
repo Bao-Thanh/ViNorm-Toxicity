@@ -40,10 +40,16 @@
   <div id="batchPanel" hidden>
    <label class="upload"><svg><use href="#sheet"/></svg><strong id="filename">Chọn tệp CSV</strong><span>UTF-8 · Tối đa 100 bình luận</span>
     <input type="file" id="file" accept=".csv,text/csv"></label>
-   <div class="line"><span>Cột content, text hoặc comment</span><button class="link" id="sample">Tải mẫu</button></div>
+   <div class="line"><span>Cột content, text hoặc comment. Thêm label (0 sạch, 1 độc hại) để chấm điểm.</span><button class="link" id="sample">Tải mẫu</button></div>
   </div>
   <div class="line methods"><h3>Phương pháp</h3><button id="all" class="link">Chọn tất cả</button></div>
   <div id="choices"></div>
+  <details class="ins"><summary>Các phương pháp hoạt động thế nào?</summary>
+  <p>E0 giữ nguyên câu. E1 tra từ điển. E2 dùng BARTpho viết lại câu. E3 xét ngữ cảnh để chọn cách sửa hoặc giữ nguyên.</p>
+  <p>Các nhánh xử lý song song về mặt thiết kế, cùng dùng PhoBERT và một ngưỡng phân loại.</p></details>
+  <details class="ins"><summary>Kết quả ViLexNorm và ViHOS</summary>
+  <p>Chọn một hoặc nhiều tệp metrics.json của hai phase. Chỉ đọc trong trình duyệt.</p>
+  <input id="metrics" type="file" multiple accept=".json"><div id="bench"></div></details>
   <p id="warning" hidden></p>
   <button class="primary" id="run">Phân tích <svg><use href="#arrow"/></svg></button>
   <div class="hint">Xử lý tại máy chạy ViNorm · Ctrl + Enter để phân tích</div>
@@ -66,9 +72,9 @@
   <div id="busy" role="status" hidden><div class="spin"></div><h2>Đang phân tích…</h2><p>Lần đầu có thể lâu hơn do cần nạp mô hình.</p></div>
   <div id="result" hidden>
     <p id="errors" hidden></p>
-    <div id="tools" hidden>
+    <div id="impact"></div><div id="tools" hidden>
       <div class="line"><input id="search" placeholder="Tìm câu hoặc số dòng" aria-label="Tìm câu">
-       <select id="filter" aria-label="Lọc kết quả"><option value="all">Tất cả</option><option value="diff">Khác nhãn E0</option><option value="toxic">Có nhãn độc hại</option><option value="clean">Tất cả dự đoán sạch</option><option value="todo">Chưa duyệt</option><option>Giữ</option><option>Xem lại</option><option>Ẩn</option></select></div>
+       <select id="filter" aria-label="Lọc kết quả"><option value="all">Tất cả</option><option value="up">Sạch → Độc hại</option><option value="down">Độc hại → Sạch</option><option value="fixed">Sai → Đúng</option><option value="broken">Đúng → Sai</option><option value="diff">Khác nhãn E0</option><option value="toxic">Có nhãn độc hại</option><option value="clean">Tất cả dự đoán sạch</option><option value="todo">Chưa duyệt</option><option>Giữ</option><option>Xem lại</option><option>Ẩn</option></select></div>
       <div class="line pager"><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button></div>
     </div>
     <div id="summary"></div><div id="outputs"></div>

@@ -99,14 +99,14 @@ function download(name,rows){
   a.href=url;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
-$('sample').onclick=()=>download('vinorm-mau.csv',[['content'],...examples.map(v=>[v])]);
+$('sample').onclick=()=>download('vinorm-mau.csv',[['content','label'],...examples.map(v=>[v,''])]);
 $('export').onclick=()=>{
-  const rows=[['id','original','method','normalized','probability','threshold','prediction','decision','method_batch_ms','total_ms','error']];
+  const rows=[['id','original','method','normalized','probability','threshold','prediction','decision','method_batch_ms','total_ms','error','label','classifier_setup_ms','method_setup_ms']];
   for(const row of current.items){
     for(const m of current.methods){
       const o=row.outputs[m];
       rows.push([row.id,row.original,m,o?.text,o?.probability,current.threshold,label(o?.prediction),row.decision,
-        current.ms[m],current.total_ms,current.errors[m]||current.errors.PhoBERT]);
+        current.ms[m],current.total_ms,current.errors[m]||current.errors.PhoBERT,row.truth,current.setup_ms?.PhoBERT,current.setup_ms?.[m]]);
     }
   }
   download('vinorm-'+Date.now()+'.csv',rows);
@@ -119,7 +119,10 @@ function filtered(){
   const term=$('search').value.trim().toLowerCase(), f=$('filter').value;
   return current.items.filter(row=>{
     const out=Object.values(row.outputs);
-    const matches=f==='all'||(f==='todo'&&!row.decision)||(f==='diff'&&different(row))||
+    const base=row.outputs.E0?.prediction;
+    const direction=different(row) && (base===0?'up':'down');
+    const quality=different(row)&&row.truth!=null&&(base===row.truth?'broken':'fixed');
+    const matches=f===direction||f===quality||f==='all'||(f==='todo'&&!row.decision)||(f==='diff'&&different(row))||
       (f==='toxic'&&out.some(o=>o.prediction===1))||
       (f==='clean'&&out.length===current.methods.length&&out.every(o=>o.prediction===0))||row.decision===f;
     return matches&&[String(row.id),row.original,...out.map(o=>o.text)].some(t=>t.toLowerCase().includes(term));
@@ -148,7 +151,9 @@ function render(index=0){
     add(heading,'strong',methods[m]);
     add(heading,'span',time(current.ms[m])+(current.items.length>1?' / lô':''));
     if(o.prediction!=null) add(heading,'span',label(o.prediction),'badge'+(o.prediction?' risk':''));
-    add(card,'p',o.text||'Cảnh báo: bản chuẩn hóa rỗng. Cần kiểm tra thủ công.',o.text?'':'notice');
+    if(m!=='E0' && o.text && o.text!==row.original) highlight(card,row.original,o.text);
+    else add(card,'p',o.text||'Cảnh báo: bản chuẩn hóa rỗng. Cần kiểm tra thủ công.',o.text?'':'notice');
+    if(row.truth!=null && o.prediction!=null)add(card,'small',o.prediction===row.truth?'✓ Đúng':'Sai · Nhãn thật: '+label(row.truth));
     if(o.prediction!=null){
       const line=add(card,'div','','line');
       add(line,'span','P(độc hại)');
@@ -162,6 +167,7 @@ function render(index=0){
         const change=delta.toLocaleString('vi-VN',{maximumFractionDigits:2,signDisplay:'exceptZero'});
         const changed=o.text===row.original?'Giữ nguyên văn bản':'Đã chuẩn hóa';
         const flip=o.prediction!==row.outputs.E0.prediction;
+        if(flip)card.classList.add('flipped');
         add(card,'div',changed+' · '+change+' điểm % so với E0'+(flip?' · Đổi nhãn':''),flip?'delta flip':'delta');
       }
     }
@@ -179,6 +185,7 @@ function render(index=0){
 $('search').oninput=$('filter').onchange=()=>render();
 function show(result){
   current=result;
+  dashboard(result);
   $('search').value='';$('filter').value='all';
   $('empty').hidden=true;
   $('result').hidden=false;
@@ -195,7 +202,7 @@ $('history').onclick=()=>{
   add(box,'p','Tối đa 10 lần gần nhất. Tải lại trang sẽ xóa lịch sử và quyết định chưa xuất.');
   historyList.forEach(r=>{
     const entry=add(box,'button',r.items[0].original.slice(0,72));
-    add(entry,'p',r.when+' · '+r.items.length+' câu · '+r.methods.join(', '));
+    add(entry,'p',time(r.total_ms)+' · '+r.when+' · '+r.items.length+' câu · '+r.methods.join(', '));
     entry.onclick=()=>{$('modal').close();show(r);if(r.items.length===1){toggle(false);setText(r.items[0].original)}};
   });
   if(historyList.length)add(box,'button','Xóa phiên này','link').onclick=()=>{
@@ -243,3 +250,132 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey&&e.key==='Enter'&&!$('modal').open){e.preventDefault();analyze()}
 });
 init();
+
+// Minimum word edits. Keep original spacing in the normalized sentence.
+function highlight(card,original,text){
+  const split=s=>s.match(/\S+/gu)||[];
+  const a=split(original), b=split(text);
+  const d=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+  for(let i=0;i<=a.length;i++)d[i][0]=i;
+  for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    d[i][j]=a[i-1]===b[j-1]?d[i-1][j-1]:1+Math.min(d[i-1][j-1],d[i-1][j],d[i][j-1]);
+  const marks=[], removed=[];
+  let i=a.length,j=b.length,sub=0,ins=0;
+  while(i||j){
+    if(i&&j&&a[i-1]===b[j-1]){i--;j--}
+    else if(i&&j&&d[i][j]===1+d[i-1][j-1]){marks[--j]='Từ gốc: '+a[--i];sub++}
+    else if(j&&d[i][j]===1+d[i][j-1]){marks[--j]='Thêm';ins++}
+    else removed.unshift(a[--i]);
+  }
+  const p=add(card,'p','');
+  let k=0;
+  for(const part of text.split(/(\s+)/u)){
+    if(!part.trim()){p.append(part);continue}
+    const tip=marks[k++];
+    if(tip)add(p,'mark',part).title=tip;
+    else p.append(part);
+  }
+  add(card,'small',sub+ins+removed.length?
+    'Theo khoảng trắng · Thay '+sub+' · Thêm '+ins+' · Xóa '+removed.length+
+    (removed.length?' ('+removed.join(' ')+')':''):'Chỉ đổi khoảng trắng');
+}
+
+function table(box,heads){
+  const grid=add(add(box,'div','','scrollGrid'),'table','');
+  const head=grid.insertRow();
+  heads.forEach(h=>add(head,'th',h));
+  return values=>{
+    const row=grid.insertRow();
+    values.forEach(v=>add(row,'td',v));
+  };
+}
+function bars(box,entries,scale,format){
+  for(const [m,v] of entries){
+    const line=add(box,'div','','barrow');
+    add(line,'span',m,'code '+m);
+    const rail=add(line,'div','','rail');
+    add(rail,'i','').style.width=(100*v/(scale||1))+'%';
+    add(line,'strong',format(v));
+  }
+}
+function metricsFor(pairs){
+  const counts=[0,0,0,0];
+  for(const [gold,pred] of pairs)counts[2*gold+pred]++;
+  const [tn,fp,fn,tp]=counts;
+  const f=n=>2*n/Math.max(1,2*n+fp+fn);
+  return [(f(tn)+f(tp))/2,tp/Math.max(1,tp+fp),tp/Math.max(1,tp+fn)];
+}
+function dashboard(r){
+  const root=$('impact');
+  root.replaceChildren();
+  const many=r.items.length>1;
+  const box=add(root,'details','','ins');
+  box.open=many;
+  add(box,'summary',many?'Ảnh hưởng trên toàn bộ lô':'Biểu đồ xác suất và thời gian');
+  const valid=r.methods.filter(m=>r.items.every(x=>x.outputs[m]?.prediction!=null));
+  const n=r.items.length;
+  if(valid.length){
+    add(box,'h4',many?'Xác suất độc hại trung bình':'Xác suất độc hại');
+    bars(box,valid.map(m=>[m,r.items.reduce((s,x)=>s+x.outputs[m].probability,0)/n]),1,percent);
+  }
+  const labeled=r.items.filter(x=>x.truth!=null);
+  if(many&&valid.includes('E0')&&valid.length>1){
+    add(box,'h4','Thay đổi so với E0 · '+n+' câu');
+    const append=table(box,['Nhánh','Sạch → Độc','Độc → Sạch','Giữ nhãn','ΔP (điểm %)']);
+    for(const m of valid.filter(m=>m!=='E0')){
+      let up=0,down=0,sum=0;
+      for(const x of r.items){
+        const a=x.outputs.E0,b=x.outputs[m];
+        if(a.prediction<b.prediction)up++;
+        if(a.prediction>b.prediction)down++;
+        sum+=b.probability-a.probability;
+      }
+      append([m,up,down,n-up-down,(100*sum/n).toLocaleString('vi-VN',{maximumFractionDigits:2,signDisplay:'exceptZero'})]);
+    }
+    add(box,'p','ΔP là chênh lệch trung bình có dấu. Đổi nhãn chưa cho biết dự đoán đúng hay sai.');
+  }
+  if(labeled.length&&valid.length){
+    add(box,'h4','Đối chiếu nhãn thật · '+labeled.length+'/'+n+' câu');
+    const append=table(box,['Nhánh','Macro-F1','Precision','Recall','Sai → Đúng','Đúng → Sai']);
+    for(const m of valid){
+      const pairs=labeled.map(x=>[x.truth,x.outputs[m].prediction]);
+      const flips=ok=>m==='E0'||!valid.includes('E0')?'—':labeled.filter(x=>
+        (x.outputs.E0.prediction===x.truth)===ok && x.outputs[m].prediction!==x.outputs.E0.prediction).length;
+      append([m,...metricsFor(pairs).map(percent),flips(false),flips(true)]);
+    }
+    add(box,'p','Precision và Recall tính cho lớp độc hại. Macro-F1 tính trên hai lớp. Mẫu số 0 được tính là 0 như Phase 2.');
+  }else if(many) add(box,'p','Thêm cột label (0 hoặc 1) để tính Macro-F1, Precision và Recall.');
+  add(box,'h4','Thời gian xử lý '+(many?'cả lô':'một câu'));
+  bars(box,Object.entries(r.ms),Math.max(0,...Object.values(r.ms)),time);
+  const load=Object.values(r.setup_ms||{}).reduce((a,b)=>a+b,0);
+  const rest=Math.max(0,r.total_ms-load-Object.values(r.ms).reduce((a,b)=>a+b,0));
+  add(box,'p','Chuẩn bị mô hình: '+time(load)+' (PhoBERT: '+time(r.setup_ms?.PhoBERT||0)+'). Khác: '+time(rest)+'. Các thanh gồm chuẩn hóa và phân loại nếu có.');
+  add($('impact'),'small','Chuẩn bị '+time(load)+' · Xử lý và phần khác '+time(Math.max(0,r.total_ms-load)));
+}
+
+$('metrics').onchange=async event=>{
+  const target=$('bench');
+  target.replaceChildren();
+  const slot=add(target,'div','');
+  for(const file of Array.from(event.target.files)){
+    const block=add(slot,'section','');
+    add(block,'h4',file.name);
+    try{
+      if(file.size>2**20)throw Error('Tối đa 1 MB mỗi tệp.');
+      const data=JSON.parse(await file.text());
+      const norm=!!data?.methods;
+      const scores=norm?data.methods:data?.scores;
+      const entries=Object.entries(scores||{}).filter(([m])=>Object.hasOwn(methods,m));
+      const keys=norm?['count','edit_reduction_pct','exact_match_pct']:['n','macro_f1','precision','recall'];
+      if(!entries.length||entries.some(([,v])=>!keys.every(k=>Number.isFinite(v?.[k]))))
+        throw Error('Cần metrics.json do test.py của Phase 1 hoặc 2 tạo.');
+      add(block,'p',norm?'ViLexNorm · '+String(data.source||'Chưa rõ tập').split(/[\\/]/).pop()+' · Kiểm tra số mẫu để xác định phạm vi':
+        'ViHOS · '+(data.split||'Chưa rõ tập')+(data.complete?' · Đầy đủ':' · Chưa xác nhận đầy đủ'));
+      const row=table(block,norm?['Nhánh','N','ERR','Khớp câu']:['Nhánh','N','Macro-F1','Precision','Recall']);
+      for(const [m,v] of entries)row([m,v[keys[0]],...keys.slice(1).map(k=>percent(v[k]/(norm?100:1)))]);
+      const missing=Object.keys(methods).filter(m=>!scores[m]);
+      if(missing.length)add(block,'p','Thiếu '+missing.join(', '));
+    }catch(e){add(block,'p',e.message)}
+  }
+};
