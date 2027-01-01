@@ -1,7 +1,5 @@
-"""Start a temporary password-protected HTTPS demo from the checkpoint machine."""
-import base64
+"""Start a temporary public HTTPS demo from the checkpoint machine."""
 from contextlib import contextmanager
-import hmac
 from http.client import HTTPSConnection, HTTPException
 import socket
 import ssl
@@ -28,29 +26,16 @@ class ShareHandler(Handler):
         super().setup()
         self.connection.settimeout(30)
 
-    def parse_request(self):
-        if not super().parse_request():
-            return False
-        host = self.server.public_host
-        if (not host or self.headers.get("Host") != host or
-                self.headers.get("X-Forwarded-Proto") != "https" or
-                self.headers.get("Origin", "https://" + host) != "https://" + host):
-            self.send({}, 403)
-            return False
-        supplied = self.headers.get("Authorization", "").encode("latin1")
-        if not hmac.compare_digest(supplied, self.server.authorization):
-            self.send_response(401)
-            self.send_header("WWW-Authenticate", 'Basic realm="ViNorm"')
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-ViNorm-Instance", self.server.instance)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return False
-        self.authenticated = True
-        return True
-
     def trusted(self):
-        return getattr(self, "authenticated", False)
+        host = self.server.public_host
+        return (bool(host) and self.headers.get("Host") == host
+                and self.headers.get("X-Forwarded-Proto") == "https"
+                and self.headers.get("Origin", "https://" + host) == "https://" + host)
+
+    def send_response(self, code, message=None):
+        super().send_response(code, message)
+        if code == 200 and self.path == "/api/status":
+            self.send_header("X-ViNorm-Instance", self.server.instance)
 
     def do_POST(self):
         if not self.server.slot.acquire(blocking=False):
@@ -66,13 +51,12 @@ class ShareHandler(Handler):
         super().send(data, status, mime)
 
 
-def share_server(engine, password):
+def share_server(engine):
     server = ThreadingHTTPServer(("127.0.0.1", 0), ShareHandler)
     server.engine = engine
     server.public_host = None
     server.instance = secrets.token_hex(16)
     server.slot = threading.Lock()
-    server.authorization = b"Basic " + base64.b64encode(("vinorm:" + password).encode())
     return server
 
 
@@ -147,13 +131,12 @@ def portable(directory, downloads):
 
 
 def probe(host, instance):
-    """Verify this tunnel's login challenge, without sending login credentials."""
+    """Verify the public status endpoint belongs to this server instance."""
     connection = HTTPSConnection(host, timeout=5)
     try:
         connection.request("GET", "/api/status", headers={"Cache-Control": "no-cache"})
         response = connection.getresponse()
-        if (response.status == 401 and response.getheader("X-ViNorm-Instance") == instance
-                and response.getheader("WWW-Authenticate") == 'Basic realm="ViNorm"'):
+        if response.status == 200 and response.getheader("X-ViNorm-Instance") == instance:
             return None
         return f"HTTP {response.status} chưa xác nhận được ViNorm"
     except socket.gaierror:
@@ -201,8 +184,7 @@ def main():
         raise SystemExit(f"Không thể phân loại. {result['errors']}")
     for name, error in result["errors"].items():
         print(f"{name} chưa sẵn sàng: {error}")
-    password = secrets.token_urlsafe(15)
-    with share_server(engine, password) as server:
+    with share_server(engine) as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
@@ -218,10 +200,10 @@ def main():
                     if proc.poll() is not None:
                         raise SystemExit("Cloudflared đã dừng. Hãy xem lỗi kết nối phía trên.")
                     if ready:
-                        print("Đã xác nhận HTTPS và yêu cầu đăng nhập ViNorm từ máy này.")
+                        print("Đã xác nhận kết nối HTTPS tới ViNorm.")
                     else:
                         print("CHƯA XÁC MINH. Chỉ thử link này bằng 4G/5G, chưa gửi cho thầy.")
-                    print(f"Link: https://{host}\nUser: vinorm\nPassword: {password}\n"
+                    print(f"Link: https://{host}\nAi có link đều có thể phân tích bình luận mà không cần đăng nhập.\n"
                           "Nhấn Ctrl+C để ngừng chia sẻ.", flush=True)
                     while proc.poll() is None:
                         time.sleep(1)

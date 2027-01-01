@@ -49,24 +49,29 @@ class TestShare(unittest.TestCase):
         self.assertEqual(events.get_nowait(), "test-link.trycloudflare.com")
 
     def test_access(self):
-        with share_server(Fake(), "secret") as server:
+        with share_server(Fake()) as server:
             server.public_host = "test-link.trycloudflare.com"
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
                 url = f"http://127.0.0.1:{server.server_port}"
-                headers = {"Host": server.public_host, "X-Forwarded-Proto": "https",
-                           "Authorization": server.authorization.decode()}
-                for override, expected in [({"Host":"wrong"},403), ({"Origin":"https://other.com"},403),
-                                           ({"X-Forwarded-Proto":"http"},403), ({"Authorization":""},401),
-                                           ({"Authorization":"Basic wrong"},401)]:
+                headers = {"Host": server.public_host, "X-Forwarded-Proto": "https"}
+                with urlopen(Request(url+"/api/status", headers=headers), timeout=3) as res:
+                    self.assertEqual(res.status, 200)
+                    self.assertEqual(res.headers["X-ViNorm-Instance"], server.instance)
+                    self.assertIsNone(res.headers.get("WWW-Authenticate"))
+                for override in ({"Host":"wrong"}, {"Origin":"https://other.com"},
+                                 {"X-Forwarded-Proto":"http"}):
                     with self.assertRaises(HTTPError) as err:
                         urlopen(Request(url+"/api/status", headers=headers | override),timeout=3)
-                    self.assertEqual(err.exception.code, expected)
+                    self.assertEqual(err.exception.code, 403)
                 with urlopen(Request(url+"/", headers=headers),timeout=3) as res:
                     self.assertIn(b"ViNorm", res.read())
                 headers.update({"Content-Type":"application/json", "Origin":"https://"+server.public_host})
                 req = Request(url+"/api/analyze", b'{"text":"hello"}', headers)
+                with server.slot, self.assertRaises(HTTPError) as busy:
+                    urlopen(req, timeout=3)
+                self.assertEqual(busy.exception.code, 429)
                 with urlopen(req,timeout=3) as res:
                     data = res.read()
                     self.assertIn(b"hello",data)
@@ -87,9 +92,8 @@ class TestReadiness(unittest.TestCase):
             client = factory.return_value
             client.request.side_effect = [socket.gaierror("NXDOMAIN"), None]
             response = client.getresponse.return_value
-            response.status = 401
-            response.getheader.side_effect = {"X-ViNorm-Instance": "abc",
-                "WWW-Authenticate": 'Basic realm="ViNorm"'}.get
+            response.status = 200
+            response.getheader.side_effect = {"X-ViNorm-Instance": "abc"}.get
             self.assertTrue(wait_ready("test.invalid", "abc", proc))
             self.assertEqual(client.request.call_count, 2)
             self.assertNotIn("Authorization", client.request.call_args.kwargs["headers"])
@@ -101,7 +105,7 @@ class TestReadiness(unittest.TestCase):
         proc.poll.return_value = None
         with patch("share.HTTPSConnection") as factory:
             response = factory.return_value.getresponse.return_value
-            response.status = 401
+            response.status = 200
             response.getheader.return_value = "other"
             self.assertFalse(wait_ready("test.invalid", "abc", proc, seconds=0))
             response.status = 502
