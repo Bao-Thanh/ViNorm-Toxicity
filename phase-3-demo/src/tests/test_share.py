@@ -116,6 +116,40 @@ class TestShare(unittest.TestCase):
 
 
 class TestReadiness(unittest.TestCase):
+    def test_dns_only_defers_to_browser(self):
+        import share
+        from unittest.mock import Mock
+        proc = Mock()
+        proc.poll.return_value = None
+        with patch("share.probe", return_value=share.DNS_PENDING):
+            self.assertIsNone(share.wait_ready("test.invalid", "abc", proc, seconds=0))
+        with (patch("share.probe", side_effect=["TLS", share.DNS_PENDING]),
+              patch("share.time.monotonic", side_effect=[0, 1, 46]),
+              patch("share.time.sleep")):
+            self.assertIs(share.wait_ready("test.invalid", "abc", proc), False)
+
+    def test_share_with_local_dns_failure(self):
+        import share
+        from unittest.mock import Mock
+        from contextlib import nullcontext
+        proc = Mock()
+        proc.poll.return_value = None
+        host = "demo.trycloudflare.com"
+        engine = Mock()
+        engine.status.return_value = {"issues": {"PhoBERT": None}}
+        engine.analyze.return_value = {"items": [{"outputs": {"E0": {"prediction": 0}}}], "errors": {}}
+        with (patch("vinorm_runtime.use_project_python"), patch("share.find_cloudflared"),
+              patch("backend.engine.Engine", return_value=engine),
+              patch("share.tunnel", return_value=nullcontext((host, proc))) as tunnel,
+              patch("share.wait_ready", return_value=None),
+              patch("share.publish_session") as publish,
+              patch("share.time.sleep", side_effect=KeyboardInterrupt)):
+            share.main()
+            tunnel.assert_called_once()
+            publish.assert_called_once()
+            self.assertEqual(publish.call_args.args[0], host)
+            self.assertRegex(publish.call_args.args[1], "^[a-f0-9]{32}$")
+
     def test_dns_then_ok(self):
         from unittest.mock import Mock
         import socket
@@ -141,6 +175,6 @@ class TestReadiness(unittest.TestCase):
             response = factory.return_value.getresponse.return_value
             response.status = 200
             response.getheader.return_value = "other"
-            self.assertFalse(wait_ready("test.invalid", "abc", proc, seconds=0))
+            self.assertIs(wait_ready("test.invalid", "abc", proc, seconds=0), False)
             response.status = 502
-            self.assertFalse(wait_ready("test.invalid", "abc", proc, seconds=0))
+            self.assertIs(wait_ready("test.invalid", "abc", proc, seconds=0), False)

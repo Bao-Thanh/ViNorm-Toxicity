@@ -52,7 +52,7 @@ Chạy trên máy đã train xong Phase 2. Dùng [Cloudflare Quick Tunnel](https
 
 1. Trên Windows, tải [cloudflared bản Executable 64-bit](https://developers.cloudflare.com/tunnel/downloads/) rồi đặt trong C:\cloudflared. Giữ tên cloudflared-windows-amd64.exe hoặc đổi thành cloudflared.exe. Có thể bấm Run Code cho share.py mà không cần MSI hay sửa PATH. Chương trình ưu tiên biến CLOUDFLARED_EXE nếu đã đặt đường dẫn tuyệt đối, tiếp theo là PATH và cuối cùng là thư mục trên. Tệp trong Downloads chỉ được phát hiện để hướng dẫn di chuyển.
 2. Tại thư mục gốc repo, chạy `.\phase-1-normalization\.venv\Scripts\python.exe .\phase-3-demo\src\share.py`. Không cần mở app.py trước. Chương trình nạp thử mô hình, mở cổng loopback riêng và khởi chạy cloudflared.
-3. Chờ chương trình xác minh DNS và HTTPS. Nếu sau khoảng 45 giây chưa xác minh được, chương trình thử tạo đường hầm khác. Dùng link cuối cùng. Nếu thấy CHƯA XÁC MINH, hãy thử bằng mạng di động trước khi gửi.
+3. Chờ chương trình xác minh DNS và HTTPS. Nếu chỉ gặp lỗi DNS trong 9 giây, chương trình giữ đường hầm và cập nhật Pages để trình duyệt xác minh phiên. Với lỗi HTTPS hoặc sai mã phiên, chương trình thử tạo đường hầm khác sau khoảng 45 giây. Dùng link cuối cùng. Nếu thấy CHƯA XÁC MINH, hãy thử bằng mạng di động trước khi gửi.
 4. Giữ máy kết nối Internet, không để máy ngủ. Thử từng câu trước vì lô CSV lớn hoặc mô hình chạy CPU có thể vượt thời gian chờ. Chỉ dùng dữ liệu được phép chia sẻ vì bình luận đi qua Cloudflare tới máy của bạn. Trọng số không được cung cấp qua API.
 5. Nhấn Ctrl+C trong terminal để kết thúc. Chạy lại sẽ tạo địa chỉ mới. Nếu mạng chặn đường hầm, dùng app.py để chạy nội bộ.
 
@@ -62,6 +62,6 @@ Link HTTPS công khai, ai có link đều có thể dùng tài nguyên máy đ�
 
 Mở [ViNorm](https://bao-thanh.github.io/ViNorm-Toxicity/). Trang chuyển sang URL Cloudflare hiện tại sau khi xác minh mã phiên trên máy đang chạy. Thanh địa chỉ sẽ đổi sang tên miền tạm. Khi máy ngoại tuyến hoặc GitHub đang cập nhật, trang hiển thị nút thử lại.
 
-Sau khi xác minh HTTPS, share.py dùng Git qua HTTPS để cập nhật riêng session.json công khai trên nhánh gh-pages của Bao-Thanh/ViNorm-Toxicity. Máy chia sẻ cần Git và tài khoản có quyền push. Nếu Git Credential Manager mở cửa sổ đăng nhập, hãy dùng tài khoản có quyền ghi vào repo. Không cần lưu token trong mã nguồn. Việc cập nhật dùng bản sao tạm và không chuyển nhánh đang làm việc. Nếu không push được, link Cloudflare trực tiếp vẫn hoạt động.
+Khi đã xác minh HTTPS hoặc chỉ gặp lỗi DNS cục bộ, share.py dùng Git qua HTTPS để cập nhật riêng session.json công khai trên nhánh gh-pages của Bao-Thanh/ViNorm-Toxicity. Máy chia sẻ cần Git và tài khoản có quyền push. Nếu Git Credential Manager mở cửa sổ đăng nhập, hãy dùng tài khoản có quyền ghi vào repo. Không cần lưu token trong mã nguồn. Việc cập nhật dùng bản sao tạm và không chuyển nhánh đang làm việc. Nếu không push được, link Cloudflare trực tiếp vẫn hoạt động.
 
 GitHub Pages phải xuất bản từ gh-pages, thư mục gốc. Có thể mất vài phút để phiên mới hiển thị. Chỉ chạy một phiên chia sẻ tại một thời điểm. Link và mã phiên là dữ liệu công khai trong lịch sử Git, không phải thông tin đăng nhập. Ctrl+C dừng đường hầm. Dùng app.py nếu chỉ cần chạy tại máy.

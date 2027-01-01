@@ -168,6 +168,9 @@ def portable(directory, downloads):
                      f"{directory} rồi chạy lại share.py. Không cần cài MSI.")
 
 
+DNS_PENDING = "DNS chưa phân giải được tên miền"
+
+
 def probe(host, instance):
     """Verify the public status endpoint belongs to this server instance."""
     connection = HTTPSConnection(host, timeout=5)
@@ -178,7 +181,7 @@ def probe(host, instance):
             return None
         return f"HTTP {response.status} chưa xác nhận được ViNorm"
     except socket.gaierror:
-        return "DNS chưa phân giải được tên miền"
+        return DNS_PENDING
     except ssl.SSLError:
         return "Không xác minh được kết nối TLS"
     except (OSError, HTTPException) as exc:
@@ -188,7 +191,10 @@ def probe(host, instance):
 
 
 def wait_ready(host, instance, proc, seconds=45):
-    deadline = time.monotonic() + seconds
+    """True: verified. None: only DNS failures. False: other failure or exit."""
+    start = time.monotonic()
+    deadline = start + seconds
+    only_dns = True
     last = None
     while proc.poll() is None:
         issue = probe(host, instance)
@@ -197,7 +203,11 @@ def wait_ready(host, instance, proc, seconds=45):
         if issue != last:
             print(f"{issue}. Đang chờ…", flush=True)
             last = issue
-        remaining = deadline - time.monotonic()
+        only_dns = only_dns and issue == DNS_PENDING
+        now = time.monotonic()
+        if only_dns and now >= min(start + 9, deadline):
+            return None
+        remaining = deadline - now
         if remaining <= 0:
             return False
         time.sleep(min(3, remaining))
@@ -231,14 +241,21 @@ def main():
                     server.public_host = host
                     print(f"Đang kiểm tra DNS và HTTPS ({attempt}/2): {host}", flush=True)
                     ready = wait_ready(host, server.instance, proc)
-                    if not ready and attempt == 1:
+                    if proc.poll() is not None:
+                        raise SystemExit("Cloudflared đã dừng. Hãy xem lỗi kết nối phía trên.")
+                    if ready is False and attempt == 1:
                         print("Chưa xác nhận được link đầu. Đang tạo đường hầm mới.", flush=True)
                         server.public_host = None
                         continue
-                    if proc.poll() is not None:
-                        raise SystemExit("Cloudflared đã dừng. Hãy xem lỗi kết nối phía trên.")
-                    if ready:
-                        print("Đã xác nhận kết nối HTTPS tới ViNorm.")
+                    if ready is False:
+                        print("CHƯA XÁC MINH HTTPS. Không cập nhật Pages. Kiểm tra lại đường hầm.")
+                    else:
+                        if ready is None:
+                            print("DNS máy này chưa phân giải được. Giữ đường hầm hiện tại. "
+                                  "Trang GitHub Pages sẽ kiểm tra mã phiên qua HTTPS trước khi chuyển hướng. "
+                                  "Hãy thử link cố định bằng 4G/5G.")
+                        else:
+                            print("Đã xác nhận kết nối HTTPS tới ViNorm.")
                         print("Đang cập nhật GitHub Pages…", flush=True)
                         try:
                             publish_session(host, server.instance)
@@ -246,8 +263,6 @@ def main():
                             print(f"Chưa cập nhật được Pages ({exc}). Kiểm tra Git và quyền push nhánh gh-pages.")
                         else:
                             print(f"Link cố định: {PAGES_URL} (GitHub có thể cần vài phút để cập nhật).")
-                    else:
-                        print("CHƯA XÁC MINH. Chỉ thử link này bằng 4G/5G, chưa gửi cho thầy.")
                     print(f"Link: https://{host}\nAi có link đều có thể phân tích bình luận mà không cần đăng nhập.\n"
                           "Nhấn Ctrl+C để ngừng chia sẻ.", flush=True)
                     while proc.poll() is None:
