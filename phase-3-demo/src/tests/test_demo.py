@@ -103,6 +103,47 @@ class Demo(unittest.TestCase):
                 with urlopen(url + "/") as r:
                     self.assertIn("Kiểm duyệt", r.read().decode())
 
+    def test_windows_unicode_tokenizers(self):
+        from importlib import import_module
+        import os
+        import shutil
+        from types import SimpleNamespace
+        import detector
+        import bartpho
+
+        windows = SimpleNamespace(name="nt", path=os.path)
+        sentence = "Sản phẩm chất lượng rất tốt"
+        ws = import_module("underthesea.pipeline.word_tokenize")
+        with tempfile.TemporaryDirectory() as tmp:
+            first, _ = fixtures(Path(tmp))
+            root = Path(tmp) / "Năm 1" / "Cuối kỳ"
+            root.mkdir(parents=True)
+            folder = root / "E2"
+            (first / "E2").rename(folder)
+            with patch.object(bartpho, "os", windows):
+                tok = bartpho.load_tokenizer(folder, True)
+                self.assertTrue(tok.encode("mình không mua"))
+                self.assertEqual(Path(tok.vocab_file), folder / "sentencepiece.bpe.model")
+                previous = Path.cwd()
+                try:
+                    os.chdir(root)
+                    local = bartpho.load_tokenizer(folder, True)
+                    self.assertEqual(local.encode(sentence), tok.encode(sentence))
+                finally:
+                    os.chdir(previous)
+            shutil.copytree(Path(ws.__file__).parent / "models", root / "models")
+            with (patch.object(ws, "__file__", str(root / "__init__.py")),
+                  patch.object(ws, "word_tokenize_model", None),
+                  patch.object(detector, "os", windows)):
+                model = root / "models" / "ws_crf_vlsp2013_20230727" / "models.bin"
+                model.rename(model.with_suffix(".bak"))
+                with self.assertRaises(FileNotFoundError):
+                    detector.prepare_word_tokenizer()
+                self.assertIsNone(ws.word_tokenize_model)
+                model.with_suffix(".bak").rename(model)
+                detector.prepare_word_tokenizer()
+                self.assertIn("Sản_phẩm", detector.word_tokenize(sentence, format="text"))
+
     def test_against_models(self):
         import detector
         from normalize import load_normalizer

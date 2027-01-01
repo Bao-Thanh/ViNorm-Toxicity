@@ -1,6 +1,7 @@
 """Shared PhoBERT preprocessing, offline inference and binary metrics."""
 import argparse
 import json
+import os
 import sys
 import unicodedata
 from pathlib import Path
@@ -59,7 +60,40 @@ def write_json(path, data):
     tmp.replace(path)
 
 
+def prepare_word_tokenizer():
+    """Load Underthesea 8.3's CRF without passing a Windows Unicode path to C."""
+    if os.name != "nt":
+        return
+    from importlib import import_module
+    ws = import_module("underthesea.pipeline.word_tokenize")
+    if getattr(ws.word_tokenize_model, "featurizer", None) is not None:
+        return
+    folder = Path(ws.__file__).parent / "models" / "ws_crf_vlsp2013_20230727"
+    tagger = ws.FastCRFSequenceTagger()
+    if str(folder).isascii():
+        tagger.load(str(folder))
+    else:
+        import joblib
+        import pycrfsuite
+        from underthesea_core import CRFFeaturizer
+        # Preserve the original estimator, features and dictionary. Keep the
+        # buffer alive for as long as the native estimator might reference it.
+        path = folder / tagger.path_model
+        tagger._model_bytes = path.read_bytes()
+        tagger.estimator = pycrfsuite.Tagger()
+        try:
+            tagger.estimator.open_inmemory(tagger._model_bytes)
+        except ValueError as exc:
+            raise ValueError(f"Invalid Underthesea CRF model: {path}") from exc
+        features = joblib.load(str(folder / tagger.path_features))
+        dictionary = joblib.load(str(folder / tagger.path_dictionary))
+        tagger.featurizer = CRFFeaturizer(features, dictionary)
+    # Never publish a partly initialized tagger after a failed load.
+    ws.word_tokenize_model = tagger
+
+
 def encode(tokenizer, texts, length):
+    prepare_word_tokenizer()
     tokens = [word_tokenize(unicodedata.normalize("NFC", s), format="text") for s in texts]
     return [
         {"input_ids": ids} for ids in tokenizer(tokens, truncation=True, max_length=length)["input_ids"]

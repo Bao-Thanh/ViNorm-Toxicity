@@ -1,12 +1,42 @@
 """E2: BARTpho syllable fine-tuning. The exported folder is self-contained."""
+import os
 from pathlib import Path
+import tempfile
 import torch
 from transformers import AutoModelForSeq2SeqLM, BartphoTokenizer
 from vinorm import save_json
 
 
+def load_tokenizer(source, offline):
+    """Keep HF config and weights in place, giving SentencePiece an ASCII path."""
+    src = str(source)
+    if os.name != "nt" or src.isascii() or not Path(src).is_dir():
+        return BartphoTokenizer.from_pretrained(src, local_files_only=offline)
+    vocab = Path(src) / "sentencepiece.bpe.model"
+    if not vocab.is_file():
+        raise FileNotFoundError(vocab)
+    # A relative path normally omits the accented project parent. When
+    # launched from another drive, stage only the vocabulary during loading.
+    try:
+        relative = os.path.relpath(vocab)
+    except ValueError:
+        relative = ""
+    def read(path):
+        tok = BartphoTokenizer.from_pretrained(
+            src, local_files_only=offline, vocab_file=path)
+        tok.vocab_file = str(vocab)
+        return tok
+    if relative and relative.isascii():
+        return read(relative)
+    base = tempfile.gettempdir()
+    with tempfile.TemporaryDirectory(dir=base if base.isascii() else ".") as tmp:
+        copy = Path(tmp) / vocab.name
+        copy.write_bytes(vocab.read_bytes())
+        return read(str(copy) if str(copy).isascii() else os.path.relpath(copy))
+
+
 def components(source, device, offline):
-    tok = BartphoTokenizer.from_pretrained(str(source), local_files_only=offline)
+    tok = load_tokenizer(source, offline)
     model = AutoModelForSeq2SeqLM.from_pretrained(str(source), local_files_only=offline)
     for config in (model.config, model.generation_config):
         if config.decoder_start_token_id is None:
