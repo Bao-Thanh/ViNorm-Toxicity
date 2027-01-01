@@ -57,3 +57,11 @@ Chạy trên máy đã train xong Phase 2. Dùng [Cloudflare Quick Tunnel](https
 5. Nhấn Ctrl+C trong terminal để kết thúc. Chạy lại sẽ tạo địa chỉ mới. Nếu mạng chặn đường hầm, dùng app.py để chạy nội bộ.
 
 Link HTTPS công khai, ai có link đều có thể dùng tài nguyên máy để phân tích bình luận và CSV mà không cần đăng nhập. Mỗi thời điểm chỉ nhận một yêu cầu phân tích. Không mở cổng trên router. Nếu cloudflared báo lỗi liên quan đến cấu hình có sẵn, xem giới hạn Quick Tunnel trong tài liệu Cloudflare.
+
+### Địa chỉ cố định cho người xem
+
+Mở [ViNorm](https://bao-thanh.github.io/ViNorm-Toxicity/). Trang chuyển sang URL Cloudflare hiện tại sau khi xác minh mã phiên trên máy đang chạy. Thanh địa chỉ sẽ đổi sang tên miền tạm. Khi máy ngoại tuyến hoặc GitHub đang cập nhật, trang hiển thị nút thử lại.
+
+Sau khi xác minh HTTPS, share.py dùng Git qua HTTPS để cập nhật riêng session.json công khai trên nhánh gh-pages của Bao-Thanh/ViNorm-Toxicity. Máy chia sẻ cần Git và tài khoản có quyền push. Nếu Git Credential Manager mở cửa sổ đăng nhập, hãy dùng tài khoản có quyền ghi vào repo. Không cần lưu token trong mã nguồn. Việc cập nhật dùng bản sao tạm và không chuyển nhánh đang làm việc. Nếu không push được, link Cloudflare trực tiếp vẫn hoạt động.
+
+GitHub Pages phải xuất bản từ gh-pages, thư mục gốc. Có thể mất vài phút để phiên mới hiển thị. Chỉ chạy một phiên chia sẻ tại một thời điểm. Link và mã phiên là dữ liệu công khai trong lịch sử Git, không phải thông tin đăng nhập. Ctrl+C dừng đường hầm. Dùng app.py nếu chỉ cần chạy tại máy.

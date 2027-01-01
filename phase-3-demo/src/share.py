@@ -1,6 +1,7 @@
 """Start a temporary public HTTPS demo from the checkpoint machine."""
 from contextlib import contextmanager
 from http.client import HTTPSConnection, HTTPException
+import json
 import socket
 import ssl
 import time
@@ -14,11 +15,37 @@ import shutil
 import subprocess
 import sys
 import threading
+import tempfile
 
 import app  # Configure the Phase 1 and Phase 2 import paths.
 from backend.server import Handler
 
 LINK = re.compile(r"https://([a-z0-9-]+\.trycloudflare\.com)(?=[\s/|]|$)")
+
+
+PAGES_ORIGIN = "https://bao-thanh.github.io"
+PAGES_URL = PAGES_ORIGIN + "/ViNorm-Toxicity/"
+PAGES_REPO = "https://github.com/Bao-Thanh/ViNorm-Toxicity.git"
+
+
+def publish_session(host, instance):
+    """Update only the launcher branch, using Git's existing credential helper."""
+    if not LINK.fullmatch("https://" + host) or not re.fullmatch("[a-f0-9]{32}", instance):
+        raise ValueError("Invalid tunnel session")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        def git(*args):
+            subprocess.run(["git", *args], cwd=tmp, check=True, timeout=60,
+                           env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+
+        git("clone", "--quiet", "--depth=1", "--branch", "gh-pages", PAGES_REPO, ".")
+        target = Path(tmp) / "session.json"
+        if target.is_symlink() or not target.is_file():
+            raise ValueError("Missing session.json on gh-pages")
+        target.write_text(json.dumps(dict(host=host, instance=instance)) + "\n", encoding="utf8")
+        git("add", "--", "session.json")
+        git("-c", "user.name=ViNorm Demo", "-c", "user.email=vinorm-demo@users.noreply.github.com",
+            "commit", "--quiet", "-m", "Update ViNorm demo session", "--", "session.json")
+        git("push", "--quiet", "origin", "HEAD:refs/heads/gh-pages")
 
 
 class ShareHandler(Handler):
@@ -32,8 +59,19 @@ class ShareHandler(Handler):
                 and self.headers.get("X-Forwarded-Proto") == "https"
                 and self.headers.get("Origin", "https://" + host) == "https://" + host)
 
+    def do_GET(self):
+        if self.path != "/api/session":
+            return super().do_GET()
+        if (not self.server.public_host or self.headers.get("Host") != self.server.public_host
+                or self.headers.get("X-Forwarded-Proto") != "https"
+                or self.headers.get("Origin") != PAGES_ORIGIN):
+            return self.send({}, 403)
+        self.send({"instance": self.server.instance})
+
     def send_response(self, code, message=None):
         super().send_response(code, message)
+        if code == 200 and self.path == "/api/session":
+            self.send_header("Access-Control-Allow-Origin", PAGES_ORIGIN)
         if code == 200 and self.path == "/api/status":
             self.send_header("X-ViNorm-Instance", self.server.instance)
 
@@ -201,6 +239,13 @@ def main():
                         raise SystemExit("Cloudflared đã dừng. Hãy xem lỗi kết nối phía trên.")
                     if ready:
                         print("Đã xác nhận kết nối HTTPS tới ViNorm.")
+                        print("Đang cập nhật GitHub Pages…", flush=True)
+                        try:
+                            publish_session(host, server.instance)
+                        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+                            print(f"Chưa cập nhật được Pages ({exc}). Kiểm tra Git và quyền push nhánh gh-pages.")
+                        else:
+                            print(f"Link cố định: {PAGES_URL} (GitHub có thể cần vài phút để cập nhật).")
                     else:
                         print("CHƯA XÁC MINH. Chỉ thử link này bằng 4G/5G, chưa gửi cho thầy.")
                     print(f"Link: https://{host}\nAi có link đều có thể phân tích bình luận mà không cần đăng nhập.\n"

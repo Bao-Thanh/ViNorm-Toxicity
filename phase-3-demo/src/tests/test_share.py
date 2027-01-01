@@ -1,4 +1,7 @@
 import io
+import json
+import shutil
+import subprocess
 import tempfile
 from unittest.mock import patch
 from pathlib import Path
@@ -48,6 +51,30 @@ class TestShare(unittest.TestCase):
         watch(io.StringIO("INFO | https://test-link.trycloudflare.com   | \n"), events)
         self.assertEqual(events.get_nowait(), "test-link.trycloudflare.com")
 
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_publish_session(self):
+        import share
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+            git("init", "-q", "-b", "gh-pages")
+            (repo / "session.json").write_text("{}")
+            (repo / "index.html").write_text("launcher")
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "init")
+            git("switch", "-qc", "main")
+            original = git("rev-parse", "HEAD")
+            with patch.object(share, "PAGES_REPO", repo.as_uri()):
+                with self.assertRaises(ValueError):
+                    share.publish_session("other.example", "a"*32)
+                for token in ("a"*32, "b"*32):
+                    share.publish_session("demo.trycloudflare.com", token)
+                    self.assertEqual(json.loads(git("show", "gh-pages:session.json")),
+                                     {"host": "demo.trycloudflare.com", "instance": token})
+            self.assertEqual(git("rev-parse", "main"), original)
+            self.assertEqual(git("diff", "--name-only", "main", "gh-pages"), "session.json")
+
     def test_access(self):
         with share_server(Fake()) as server:
             server.public_host = "test-link.trycloudflare.com"
@@ -67,6 +94,13 @@ class TestShare(unittest.TestCase):
                     self.assertEqual(err.exception.code, 403)
                 with urlopen(Request(url+"/", headers=headers),timeout=3) as res:
                     self.assertIn(b"ViNorm", res.read())
+                pages = headers | {"Origin": "https://bao-thanh.github.io"}
+                with urlopen(Request(url+"/api/session", headers=pages), timeout=3) as res:
+                    self.assertEqual(json.load(res), {"instance": server.instance})
+                    self.assertEqual(res.headers["Access-Control-Allow-Origin"], pages["Origin"])
+                with self.assertRaises(HTTPError) as err:
+                    urlopen(Request(url+"/api/status", headers=pages), timeout=3)
+                self.assertEqual(err.exception.code, 403)
                 headers.update({"Content-Type":"application/json", "Origin":"https://"+server.public_host})
                 req = Request(url+"/api/analyze", b'{"text":"hello"}', headers)
                 with server.slot, self.assertRaises(HTTPError) as busy:
