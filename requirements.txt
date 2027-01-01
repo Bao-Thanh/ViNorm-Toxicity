@@ -1,1 +1,0 @@
-# Python 3.10+. Hai bộ chuyển đổi CSV và kiểm thử chỉ dùng thư viện chuẩn.

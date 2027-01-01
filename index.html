@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>ViNorm · Kiểm duyệt bình luận</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7fa;color:#10283c;font:16px/1.55 system-ui,sans-serif}header{background:#10283c;color:white;padding:17px 6%;font-size:21px;font-weight:750;display:flex;align-items:center;gap:10px}main{margin:14vh auto;width:min(510px,92%);border:1px solid #dce5eb;background:white;border-radius:18px;padding:clamp(24px,6vw,42px);box-shadow:0 12px 36px #132d4410}small{color:#00786d;font-weight:700}h1{font-size:clamp(22px,5vw,28px);line-height:1.3;margin:12px 0}p{color:#516475;margin:0 0 24px}button{border:0;color:white;background:#05786e;border-radius:10px;padding:12px 22px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.65;cursor:wait}
+</style>
+<header><svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#64dfc9" stroke-width="2"><path d="M13 2 24 7v7q0 8-11 14Q2 22 2 14V7Z"/><path d="m7 14 4 4 8-9"/></svg>ViNorm</header>
+<main><small>Kiểm duyệt bình luận tiếng Việt</small>
+<div role="status"><h1>Đang kết nối với ViNorm…</h1><p>Trang sẽ tự chuyển khi phiên demo sẵn sàng.</p></div>
+<button disabled>Thử lại</button><noscript> Hãy bật JavaScript để mở demo.</noscript></main>
+<script>
+const button=document.querySelector('button');
+async function check(){
+ button.disabled=true;
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const options={signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'};
+  const config=await fetch('./session.json?t='+Date.now(),options);
+  if(!config.ok) throw Error();
+  const {host,instance}=await config.json();
+  if(typeof host!=='string'||!/^[a-z0-9-]+\.trycloudflare\.com$/.test(host)||
+     typeof instance!=='string'||!/^[a-f0-9]{32}$/.test(instance)) throw Error();
+  const url='https://'+host+'/';
+  const probe=await fetch(url+'api/session',options);
+  if(!probe.ok||(await probe.json()).instance!==instance) throw Error();
+  location.replace(url);
+ }catch{
+  document.querySelector('h1').textContent='Chưa kết nối được với ViNorm';
+  document.querySelector('p').textContent='Máy chạy demo có thể đang ngoại tuyến hoặc đường dẫn mới đang được cập nhật. Bạn có thể thử lại sau ít phút.';
+  button.disabled=false;
+ }finally{clearTimeout(timer)}
+}
+button.onclick=()=>location.reload();
+check();
+</script>
+</html>

@@ -1,3 +1,0 @@
--r ../phase-1-normalization/requirements.txt
-underthesea==8.3.0
-truststore>=0.10,<1; sys_platform == "win32"
